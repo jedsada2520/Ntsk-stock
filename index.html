@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NTSK Stock Dashboard</title>
+<style>
+:root{--bg:#08111f;--panel:#111e30;--panel2:#16263b;--line:#263a54;--muted:#91a4bd;--white:#f3f7ff;--green:#39d6a0;--red:#ff7185;--blue:#72a7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#17345a 0,transparent 32%),var(--bg);color:var(--white);font-family:Inter,"Noto Sans Thai",system-ui,sans-serif;padding:24px}
+.wrap{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{font-size:13px;letter-spacing:2px;color:var(--blue);font-weight:800}.date{color:var(--muted);font-size:12px}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:18px 0 24px}.ticker{font-size:42px;font-weight:850;letter-spacing:-1.5px}.company{color:var(--muted);margin-top:2px}.tag{display:inline-block;border:1px solid #31527b;color:#a9caff;background:#142a46;padding:6px 11px;border-radius:20px;font-size:12px;margin-top:12px}.pricebox{text-align:right}.price{font-size:30px;font-weight:800}.sub{font-size:13px;color:var(--muted);margin-top:4px}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.card{background:linear-gradient(145deg,#14243a,#0f1b2c);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 35px #0003}.card h2{font-size:16px;margin:0 0 17px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field input{width:100%;background:#091626;border:1px solid #304761;color:var(--white);padding:13px 12px;border-radius:10px;font-size:16px;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #72a7ff20}.hint{font-size:11px;color:#7f93ad;margin-top:12px;line-height:1.5}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#0b1828;border:1px solid #243950;border-radius:13px;padding:15px}.stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:22px;font-weight:800;margin-top:8px;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:var(--red)}.wide{grid-column:1/-1}.barhead{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:18px 0 8px}.bar{height:9px;background:#263950;border-radius:10px;overflow:hidden}.bar>div{height:100%;background:linear-gradient(90deg,#3b9cff,#39d6a0);width:0%;border-radius:10px}.foot{color:#71859e;font-size:11px;text-align:center;margin:18px 0 0}.currency{font-size:11px;color:#8ca2bd;margin-left:5px}
+@media(max-width:720px){body{padding:16px}.grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.pricebox{text-align:left}.ticker{font-size:36px}.fields{grid-template-columns:1fr 1fr}.wide{grid-column:auto}}
+@media(max-width:390px){.fields,.stats{grid-template-columns:1fr}.price{font-size:26px}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><div><div class="brand">PORTFOLIO • STOCK TRACKER</div><div style="font-size:12px;color:#9eb0c7;margin-top:4px">แดชบอร์ดติดตามหุ้นของคุณ</div></div><div class="date">NTSK / US MARKET</div></div>
+<section class="hero"><div><div class="ticker">NTSK <span style="font-size:15px;color:#8fa6c2;letter-spacing:0">NASDAQ</span></div><div class="company">Netskope, Inc. · เครื่องมือติดตามสถานะการลงทุน</div><div class="tag">● PERSONAL STOCK DASHBOARD</div></div><div class="pricebox"><div class="sub">ราคาปัจจุบัน / Current price</div><div class="price" id="heroPrice">$—</div><div class="sub">กรอกราคาปัจจุบันในช่องด้านล่าง</div></div></section>
+<div class="grid">
+<section class="card"><h2>✦ ข้อมูลการลงทุน</h2><div class="fields">
+<div class="field"><label>จำนวนหุ้น (Shares)</label><input id="shares" type="number" min="0" step="any" value="100"></div>
+<div class="field"><label>ราคาเฉลี่ยที่ซื้อ ($)</label><input id="avg" type="number" min="0" step="any" value="25"></div>
+<div class="field"><label>ราคาปัจจุบัน ($)</label><input id="current" type="number" min="0" step="any" value="25"></div>
+<div class="field"><label>ค่าธรรมเนียมรวม ($)</label><input id="fees" type="number" min="0" step="any" value="0"></div>
+</div><div class="hint">แก้ไขตัวเลขได้ทันที ระบบจะคำนวณมูลค่าพอร์ต ต้นทุน กำไร/ขาดทุน และเปอร์เซ็นต์ให้อัตโนมัติ ราคาหุ้นเป็นข้อมูลที่ผู้ใช้กรอกเอง ไม่ใช่ราคาสด</div></section>
+<section class="card"><h2>▣ สรุปพอร์ตการลงทุน</h2><div class="stats">
+<div class="stat"><div class="label">มูลค่าปัจจุบัน</div><div class="value" id="market">$2,500.00</div></div>
+<div class="stat"><div class="label">ต้นทุนรวม</div><div class="value" id="cost">$2,500.00</div></div>
+<div class="stat"><div class="label">กำไร / ขาดทุน</div><div class="value positive" id="pl">$0.00</div></div>
+<div class="stat"><div class="label">ผลตอบแทน</div><div class="value positive" id="pct">0.00%</div></div>
+</div><div class="barhead"><span>ผลตอบแทนเทียบกับต้นทุน</span><strong id="status">คุ้มทุน</strong></div><div class="bar"><div id="barfill"></div></div></section>
+<section class="card wide"><h2>⌁ รายละเอียดสถานะ</h2><div class="stats">
+<div class="stat"><div class="label">จำนวนหุ้นที่ถือ</div><div class="value" id="qty">100 หุ้น</div></div>
+<div class="stat"><div class="label">กำไร/ขาดทุนต่อหุ้น</div><div class="value" id="per">$0.00</div></div>
+<div class="stat"><div class="label">ราคาคุ้มทุนโดยประมาณ</div><div class="value" id="breakeven">$25.00</div></div>
+<div class="stat"><div class="label">มูลค่าต้นทุนรวมค่าธรรมเนียม</div><div class="value" id="allcost">$2,500.00</div></div>
+</div></section></div>
+<div class="foot">NTSK Stock Dashboard · เครื่องมือคำนวณส่วนตัวเท่านั้น ไม่ใช่คำแนะนำการลงทุน</div>
+</main>
+<script>
+const ids=['shares','avg','current','fees'];const el=id=>document.getElementById(id);
+const money=n=>'$'+(Number.isFinite(n)?n:0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){let q=Math.max(0,+el('shares').value||0),a=Math.max(0,+el('avg').value||0),p=Math.max(0,+el('current').value||0),f=Math.max(0,+el('fees').value||0);
+let cost=q*a,all=cost+f,value=q*p,pl=value-all,pct=all?pl/all*100:0,per=p-a;
+el('heroPrice').textContent=money(p);el('market').textContent=money(value);el('cost').textContent=money(cost);el('pl').textContent=(pl>0?'+':'')+money(pl);el('pct').textContent=(pct>0?'+':'')+pct.toFixed(2)+'%';el('qty').textContent=q.toLocaleString('en-US')+' หุ้น';el('per').textContent=(per>0?'+':'')+money(per);el('breakeven').textContent=money(q?(all/q):0);el('allcost').textContent=money(all);
+let cls=pl>0?'positive':pl<0?'negative':'';['pl','pct','per'].forEach(id=>{el(id).className='value '+cls});el('status').textContent=pl>0?'กำไร':pl<0?'ขาดทุน':'คุ้มทุน';el('status').style.color=pl>0?'#39d6a0':pl<0?'#ff7185':'#91a4bd';el('barfill').style.width=Math.min(100,Math.abs(pct))+'%';el('barfill').style.background=pl<0?'linear-gradient(90deg,#ff9a78,#ff7185)':'linear-gradient(90deg,#3b9cff,#39d6a0)';
+}
+ids.forEach(id=>el(id).addEventListener('input',calc));calc();
+</script></body></html>
