@@ -1,1 +1,140 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NTSK Stock Command Center</title>
+  <style>
+    :root { --bg:#0b1220; --card:#131c2e; --line:#263552; --txt:#e5edf8; --mut:#93a4c3; --ok:#10b981; --bad:#f43f5e; --btn:#2563eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:920px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:12px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+    label { display:grid; gap:4px; font-size:12px; color:var(--mut); }
+    input,select,button { font:inherit; border-radius:10px; border:1px solid var(--line); padding:10px 12px; background:#0d1627; color:var(--txt); }
+    button { cursor:pointer; font-weight:700; }
+    .primary { background:var(--ok); border-color:var(--ok); color:#04130d; }
+    .blue { background:var(--btn); border-color:var(--btn); color:#fff; }
+    .stat { background:#0d1627; border:1px solid var(--line); border-radius:10px; padding:10px; }
+    .stat b { display:block; font-size:18px; margin-top:4px; }
+    .bad { color:var(--bad); } .ok { color:var(--ok); }
+    .msg { font-size:12px; color:var(--mut); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong>NTSK Stock Command Center</strong>
+        <span id="status" class="msg">พร้อมใช้งาน</span>
+      </div>
+      <div class="row">
+        <input id="tickerInput" value="NTSK" style="width:120px;text-transform:uppercase" />
+        <button type="button" id="btnSetTicker" class="blue">ตั้งหุ้น</button>
+        <button type="button" id="btnRefresh" class="primary">รีเฟรชราคา</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid2">
+        <label>ทุนทั้งหมด ($)<input id="capital" type="number" value="100" step="10" /></label>
+        <label>เสี่ยงต่อไม้ (%)<input id="riskPct" type="number" value="1" step="0.1" /></label>
+        <label>ราคาเข้า ($)<input id="entry" type="number" value="39.35" step="0.01" /></label>
+        <label>ATR (14)<input id="atr" type="number" value="1.10" step="0.01" /></label>
+        <label>วิธีตั้ง Stop-Loss
+          <select id="slMode">
+            <option value="2">ATR × 2.0</option>
+            <option value="1.5">ATR × 1.5</option>
+            <option value="custom">กำหนดราคาเอง</option>
+          </select>
+        </label>
+        <label>ราคา Stop-Loss ($)<input id="sl" type="number" value="37.15" step="0.01" /></label>
+      </div>
+
+      <div class="grid2">
+        <div class="stat"><span class="msg">จำนวนหุ้น</span><b id="shares">0</b></div>
+        <div class="stat"><span class="msg">มูลค่าไม้ ($)</span><b id="posVal">$0.00</b></div>
+        <div class="stat"><span class="msg">ขาดทุนสูงสุด ($)</span><b id="maxLoss" class="bad">-$0.00</b></div>
+        <div class="stat"><span class="msg">TP1 (1:2) / TP2 (1:3)</span><b id="targets" class="ok">$0 / $0</b></div>
+      </div>
+      <div id="note" class="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let ticker = 'NTSK';
+
+    function calc() {
+      const cap = +$('capital').value || 0;
+      const riskPct = +$('riskPct').value || 0;
+      const entry = +$('entry').value || 0;
+      const atr = +$('atr').value || 0;
+      const mode = $('slMode').value;
+      let sl = +$('sl').value || 0;
+
+      if (mode !== 'custom' && entry > 0) {
+        sl = Math.max(0.01, +(entry - atr * (+mode)).toFixed(2));
+        $('sl').value = sl.toFixed(2);
+      }
+
+      const riskPerShare = entry - sl;
+      const maxRisk = cap * (riskPct / 100);
+      const shares = riskPerShare > 0 ? Math.floor(maxRisk / riskPerShare) : 0;
+      const tp1 = entry + riskPerShare * 2;
+      const tp2 = entry + riskPerShare * 3;
+
+      $('shares').textContent = shares.toLocaleString();
+      $('posVal').textContent = '$' + (shares * entry).toFixed(2);
+      $('maxLoss').textContent = '-$' + (shares * Math.max(0, riskPerShare)).toFixed(2);
+      $('targets').textContent = riskPerShare > 0 ? `$${tp1.toFixed(2)} / $${tp2.toFixed(2)}` : '$0 / $0';
+
+      if (entry > 0 && riskPerShare > 0 && shares === 0) {
+        $('note').textContent = `ความเสี่ยงสูงสุด $${maxRisk.toFixed(2)} น้อยกว่าระยะ SL/หุ้น ($${riskPerShare.toFixed(2)}) จึงได้ 0 หุ้น — ลองเพิ่มทุนหรือลดระยะ SL`;
+      } else {
+        $('note').textContent = `หุ้นที่เลือก: ${ticker} | ความเสี่ยงสูงสุดต่อไม้: $${maxRisk.toFixed(2)}`;
+      }
+    }
+
+    async function refreshPrice() {
+      $('status').textContent = `กำลังดึงราคา ${ticker}...`;
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=1mo&interval=1d`;
+      const proxies = [
+        `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`
+      ];
+      for (const u of proxies) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) continue;
+          const j = await r.json();
+          const p = j?.chart?.result?.[0]?.meta?.regularMarketPrice;
+          if (typeof p === 'number') {
+            $('entry').value = p.toFixed(2);
+            $('status').textContent = `อัปเดต ${ticker} ล่าสุด ${new Date().toLocaleTimeString('th-TH')}`;
+            calc();
+            return;
+          }
+        } catch (_) {}
+      }
+      $('status').textContent = 'ดึงราคาสดไม่ได้ (กรอกราคาเข้าเองได้ทันที)';
+    }
+
+    $('btnSetTicker').addEventListener('click', () => {
+      const v = $('tickerInput').value.trim().toUpperCase();
+      if (!v) return;
+      ticker = v;
+      refreshPrice();
+    });
+    $('btnRefresh').addEventListener('click', refreshPrice);
+    ['capital','riskPct','entry','atr','slMode','sl'].forEach(id => {
+      $(id).addEventListener('input', calc);
+      $(id).addEventListener('change', calc);
+    });
+    calc();
+  </script>
+</body>
+</html>
 
