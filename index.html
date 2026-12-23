@@ -25,6 +25,7 @@
       min-height: 100vh;
     }
     .container { max-width: 520px; margin: 0 auto; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .top-label { font-size: 11px; letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; font-weight: 700; }
     .header { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
     .symbol { font-size: 32px; font-weight: 800; letter-spacing: 0.5px; }
@@ -45,7 +46,7 @@
       padding: 16px;
       margin-bottom: 14px;
     }
-    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     input[type="number"], input[type="password"], input[type="text"] {
@@ -71,6 +72,7 @@
       cursor: pointer;
     }
     button.primary { background: var(--accent); color: #061224; border-color: var(--accent); }
+    button.small { padding: 6px 10px; font-size: 12px; }
     button:active { opacity: 0.85; }
     .toggle-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 0; cursor: pointer; }
 
@@ -82,6 +84,7 @@
     }
     .stat-label { font-size: 12px; color: var(--muted); }
     .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
 
@@ -97,7 +100,10 @@
 </head>
 <body>
   <div class="container">
-    <div class="top-label">PORTFOLIO • STOCK TRACKER</div>
+    <div class="top-row">
+      <div class="top-label">PORTFOLIO • STOCK TRACKER</div>
+      <button class="small" id="btnPrivacy">ซ่อนตัวเลข</button>
+    </div>
     <div class="header">
       <div><span class="symbol">NTSK</span><span class="exchange">NASDAQ</span></div>
       <div class="sub">US MARKET</div>
@@ -133,355 +139,22 @@
     </div>
 
     <div class="card">
+      <div class="card-title">💱 เรทแปลงเงินบาท (USD/THB)</div>
+      <div class="grid">
+        <div>
+          <label for="fxRate">อัตราแลกเปลี่ยน (บาท / 1 USD)</label>
+          <input type="number" id="fxRate" value="35.00" step="0.01" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnFx" style="width:100%;">ดึงเรทสด</button>
+        </div>
+      </div>
+      <div class="hint" id="fxStatus">ใช้เรทที่กรอกในเครื่อง (กด "ดึงเรทสด" เพื่ออัปเดต)</div>
+    </div>
+
+    <div class="card">
       <div class="card-title">✦ ข้อมูลการลงทุน</div>
       <div class="grid">
         <div>
           <label for="shares">จำนวนหุ้น (Shares)</label>
-          <input type="number" id="shares" value="100" step="any" />
-        </div>
-        <div>
-          <label for="avgPrice">ราคาเฉลี่ยที่ซื้อ ($)</label>
-          <input type="number" id="avgPrice" value="25" step="any" />
-        </div>
-        <div>
-          <label for="currentPrice">ราคาปัจจุบัน ($)</label>
-          <input type="number" id="currentPrice" value="25" step="any" />
-        </div>
-        <div>
-          <label for="fee">ค่าธรรมเนียมรวม ($)</label>
-          <input type="number" id="fee" value="0" step="any" />
-        </div>
-      </div>
-      <div class="btn-row">
-        <button id="btnReset">รีเซ็ตค่าเริ่มต้น</button>
-        <button id="btnExport">ส่งออก JSON</button>
-        <button id="btnImport">นำเข้า JSON</button>
-        <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">▣ สรุปพอร์ตการลงทุน</div>
-      <div class="grid">
-        <div class="stat-box">
-          <div class="stat-label">มูลค่าปัจจุบัน</div>
-          <div class="stat-val" id="marketVal">$2,500.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">ต้นทุนรวม</div>
-          <div class="stat-val" id="totalCost">$2,500.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">กำไร / ขาดทุน</div>
-          <div class="stat-val" id="pnl">$0.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">ผลตอบแทน</div>
-          <div class="stat-val" id="pnlPct">0.00%</div>
-        </div>
-      </div>
-      <div class="bar-wrap">
-        <div class="bar-top">
-          <span>ผลตอบแทนเทียบกับต้นทุน</span>
-          <span id="barLabel">คุ้มทุน</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">🛡 ATR Stop-Loss & เป้าหมาย</div>
-      <div class="grid">
-        <div>
-          <label for="atrVal">ค่า ATR ($)</label>
-          <input type="number" id="atrVal" value="1.5" step="any" />
-        </div>
-        <div>
-          <label for="atrMult">ตัวคูณ Stop (x)</label>
-          <input type="number" id="atrMult" value="2" step="any" />
-        </div>
-      </div>
-      <div class="grid" style="margin-top:12px;">
-        <div class="stat-box">
-          <div class="stat-label">จุดตัดขาดทุน (Stop)</div>
-          <div class="stat-val neg" id="stopPrice">$22.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">ความเสี่ยงต่อหุ้น</div>
-          <div class="stat-val" id="riskPerShare">$3.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">เป้าหมาย 1:2 (R:R)</div>
-          <div class="stat-val pos" id="targetPrice">$31.00</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">ความเสี่ยงรวมพอร์ต</div>
-          <div class="stat-val neg" id="riskTotal">$300.00</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>🕒 ประวัติราคาที่ดึงล่าสุด (ในเครื่อง)</span>
-        <button id="btnClearHist" style="padding:5px 10px;font-size:11px;">ล้าง</button>
-      </div>
-      <div class="history-list" id="historyList">ยังไม่มีประวัติการดึงราคา</div>
-    </div>
-
-    <div class="footer">NTSK Stock Dashboard • เครื่องมือคำนวณส่วนตัวเท่านั้น ไม่ใช่คำแนะนำการลงทุน</div>
-  </div>
-
-  <script>
-    const SYMBOL = "NTSK";
-    const els = {
-      apiKey: document.getElementById("apiKey"),
-      autoRefresh: document.getElementById("autoRefresh"),
-      btnFetch: document.getElementById("btnFetch"),
-      btnClearKey: document.getElementById("btnClearKey"),
-      btnReset: document.getElementById("btnReset"),
-      btnExport: document.getElementById("btnExport"),
-      btnImport: document.getElementById("btnImport"),
-      importFile: document.getElementById("importFile"),
-      btnClearHist: document.getElementById("btnClearHist"),
-      shares: document.getElementById("shares"),
-      avgPrice: document.getElementById("avgPrice"),
-      currentPrice: document.getElementById("currentPrice"),
-      fee: document.getElementById("fee"),
-      atrVal: document.getElementById("atrVal"),
-      atrMult: document.getElementById("atrMult"),
-      displayPrice: document.getElementById("displayPrice"),
-      statusDot: document.getElementById("statusDot"),
-      statusText: document.getElementById("statusText"),
-      marketVal: document.getElementById("marketVal"),
-      totalCost: document.getElementById("totalCost"),
-      pnl: document.getElementById("pnl"),
-      pnlPct: document.getElementById("pnlPct"),
-      barFill: document.getElementById("barFill"),
-      barLabel: document.getElementById("barLabel"),
-      stopPrice: document.getElementById("stopPrice"),
-      riskPerShare: document.getElementById("riskPerShare"),
-      targetPrice: document.getElementById("targetPrice"),
-      riskTotal: document.getElementById("riskTotal"),
-      historyList: document.getElementById("historyList"),
-    };
-
-    const fmtMoney = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    function getState() {
-      return {
-        shares: els.shares.value,
-        avgPrice: els.avgPrice.value,
-        currentPrice: els.currentPrice.value,
-        fee: els.fee.value,
-        atrVal: els.atrVal.value,
-        atrMult: els.atrMult.value,
-        autoRefresh: els.autoRefresh.checked
-      };
-    }
-
-    function saveInputs() {
-      localStorage.setItem("ntsk_data", JSON.stringify(getState()));
-    }
-
-    function loadInputs() {
-      const savedKey = localStorage.getItem("ntsk_finnhub_key");
-      if (savedKey) els.apiKey.value = savedKey;
-
-      const raw = localStorage.getItem("ntsk_data");
-      if (raw) {
-        try {
-          const d = JSON.parse(raw);
-          ["shares", "avgPrice", "currentPrice", "fee", "atrVal", "atrMult"].forEach(k => {
-            if (d[k] !== undefined) els[k].value = d[k];
-          });
-          if (d.autoRefresh !== undefined) els.autoRefresh.checked = d.autoRefresh;
-        } catch (e) {}
-      }
-      renderHistory();
-    }
-
-    function getHistory() {
-      try { return JSON.parse(localStorage.getItem("ntsk_history") || "[]"); }
-      catch (e) { return []; }
-    }
-
-    function pushHistory(price, dp) {
-      const list = getHistory();
-      list.unshift({
-        time: new Date().toLocaleTimeString("th-TH"),
-        price: Number(price).toFixed(2),
-        dp: dp !== undefined && dp !== null ? Number(dp).toFixed(2) : null
-      });
-      localStorage.setItem("ntsk_history", JSON.stringify(list.slice(0, 20)));
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const list = getHistory();
-      if (!list.length) {
-        els.historyList.textContent = "ยังไม่มีประวัติการดึงราคา";
-        return;
-      }
-      els.historyList.innerHTML = list.map(item => {
-        const chg = item.dp !== null ? ` (${Number(item.dp) > 0 ? "+" : ""}${item.dp}%)` : "";
-        return `<div class="history-item"><span>${item.time}</span><span>$${item.price}${chg}</span></div>`;
-      }).join("");
-    }
-
-    function calculate() {
-      const shares = parseFloat(els.shares.value) || 0;
-      const avg = parseFloat(els.avgPrice.value) || 0;
-      const cur = parseFloat(els.currentPrice.value) || 0;
-      const fee = parseFloat(els.fee.value) || 0;
-      const atr = Math.max(0, parseFloat(els.atrVal.value) || 0);
-      const mult = Math.max(0.1, parseFloat(els.atrMult.value) || 1);
-
-      const marketVal = shares * cur;
-      const totalCost = (shares * avg) + fee;
-      const pnl = marketVal - totalCost;
-      const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
-
-      els.displayPrice.textContent = fmtMoney(cur);
-      els.marketVal.textContent = fmtMoney(marketVal);
-      els.totalCost.textContent = fmtMoney(totalCost);
-      els.pnl.textContent = (pnl > 0 ? "+" : "") + fmtMoney(pnl);
-      els.pnlPct.textContent = (pnlPct > 0 ? "+" : "") + pnlPct.toFixed(2) + "%";
-
-      els.pnl.className = "stat-val " + (pnl > 0 ? "pos" : pnl < 0 ? "neg" : "");
-      els.pnlPct.className = "stat-val " + (pnl > 0 ? "pos" : pnl < 0 ? "neg" : "");
-
-      const riskShare = atr * mult;
-      const stop = Math.max(0, cur - riskShare);
-      const target = cur + (riskShare * 2);
-      const riskTotal = shares * riskShare;
-
-      els.stopPrice.textContent = fmtMoney(stop);
-      els.riskPerShare.textContent = fmtMoney(riskShare);
-      els.targetPrice.textContent = fmtMoney(target);
-      els.riskTotal.textContent = fmtMoney(riskTotal);
-
-      const clamped = Math.max(-30, Math.min(30, pnlPct));
-      els.barFill.style.width = (50 + (clamped / 30) * 50) + "%";
-      if (pnl > 0) {
-        els.barFill.style.background = "var(--green)";
-        els.barLabel.textContent = "กำไร +" + pnlPct.toFixed(2) + "%";
-        els.barLabel.style.color = "var(--green)";
-      } else if (pnl < 0) {
-        els.barFill.style.background = "var(--red)";
-        els.barLabel.textContent = "ขาดทุน " + pnlPct.toFixed(2) + "%";
-        els.barLabel.style.color = "var(--red)";
-      } else {
-        els.barFill.style.background = "var(--muted)";
-        els.barLabel.textContent = "คุ้มทุน";
-        els.barLabel.style.color = "var(--muted)";
-      }
-
-      saveInputs();
-    }
-
-    function setStatus(type, msg) {
-      els.statusDot.className = "dot " + (type === "ok" ? "ok" : type === "err" ? "err" : "");
-      els.statusText.textContent = msg;
-    }
-
-    async function fetchLivePrice() {
-      const key = els.apiKey.value.trim();
-      if (!key) {
-        setStatus("", "ยังไม่ได้กรอก API Key");
-        return;
-      }
-      localStorage.setItem("ntsk_finnhub_key", key);
-      setStatus("", "กำลังดึงราคา " + SYMBOL + "...");
-      try {
-        const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${SYMBOL}&token=${encodeURIComponent(key)}`);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (!data || !data.c || data.c === 0) {
-          throw new Error("ไม่พบราคาหุ้น (เช็ก Key หรือสัญลักษณ์)");
-        }
-        els.currentPrice.value = Number(data.c).toFixed(2);
-        calculate();
-        pushHistory(data.c, data.dp);
-        const now = new Date().toLocaleTimeString("th-TH");
-        const chg = data.dp ? ` (${data.dp > 0 ? "+" : ""}${data.dp.toFixed(2)}%)` : "";
-        setStatus("ok", `อัปเดตล่าสุด ${now}${chg}`);
-      } catch (err) {
-        setStatus("err", "ดึงราคาไม่สำเร็จ: " + err.message);
-      }
-    }
-
-    [els.shares, els.avgPrice, els.currentPrice, els.fee, els.atrVal, els.atrMult].forEach(el => {
-      el.addEventListener("input", calculate);
-    });
-    els.autoRefresh.addEventListener("change", saveInputs);
-    els.btnFetch.addEventListener("click", fetchLivePrice);
-
-    els.btnClearKey.addEventListener("click", () => {
-      localStorage.removeItem("ntsk_finnhub_key");
-      els.apiKey.value = "";
-      setStatus("", "ลบ API Key ออกจากเครื่องแล้ว");
-    });
-
-    els.btnReset.addEventListener("click", () => {
-      els.shares.value = 100;
-      els.avgPrice.value = 25;
-      els.currentPrice.value = 25;
-      els.fee.value = 0;
-      els.atrVal.value = 1.5;
-      els.atrMult.value = 2;
-      calculate();
-    });
-
-    els.btnExport.addEventListener("click", () => {
-      const payload = { state: getState(), history: getHistory(), exportedAt: new Date().toISOString() };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "ntsk-dashboard-backup.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    els.btnImport.addEventListener("click", () => els.importFile.click());
-    els.importFile.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const data = JSON.parse(await file.text());
-        if (data.state) {
-          ["shares", "avgPrice", "currentPrice", "fee", "atrVal", "atrMult"].forEach(k => {
-            if (data.state[k] !== undefined) els[k].value = data.state[k];
-          });
-          if (data.state.autoRefresh !== undefined) els.autoRefresh.checked = Boolean(data.state.autoRefresh);
-        }
-        if (Array.isArray(data.history)) {
-          localStorage.setItem("ntsk_history", JSON.stringify(data.history.slice(0, 20)));
-        }
-        calculate();
-        renderHistory();
-        setStatus("ok", "นำเข้าข้อมูล JSON สำเร็จ");
-      } catch (err) {
-        setStatus("err", "ไฟล์ JSON ไม่ถูกต้อง");
-      }
-      e.target.value = "";
-    });
-
-    els.btnClearHist.addEventListener("click", () => {
-      localStorage.removeItem("ntsk_history");
-      renderHistory();
-    });
-
-    loadInputs();
-    calculate();
-    if (els.apiKey.value.trim()) fetchLivePrice();
-
-    setInterval(() => {
-      if (els.autoRefresh.checked && els.apiKey.value.trim()) {
-        fetchLivePrice();
-      }
-    }, 60000);
-  </script>
-</body>
-</html>
+          <input type="number" id="shares" value="100"
