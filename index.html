@@ -84,7 +84,6 @@
     }
     .stat-label { font-size: 12px; color: var(--muted); }
     .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
-    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
 
@@ -134,23 +133,9 @@
         <button id="btnToggleKey" type="button">ดู Key</button>
         <button id="btnClearKey" type="button">ลบ Key</button>
       </div>
-      <div class="hint" id="keyHint">
-        Key เก็บใน localStorage ของเครื่องนี้เท่านั้น หากกดแล้วนิ่งให้ลองกด "ดู Key" เช็กช่องว่าง หรือปิด Private DNS/AdGuard ชั่วคราว
+      <div class="hint">
+        Key เก็บใน localStorage ของเครื่องนี้เท่านั้น ไม่ถูกส่งขึ้น GitHub สาธารณะ
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">💱 เรทแปลงเงินบาท (USD/THB)</div>
-      <div class="grid">
-        <div>
-          <label for="fxRate">อัตราแลกเปลี่ยน (บาท / 1 USD)</label>
-          <input type="number" id="fxRate" value="35.00" step="0.01" />
-        </div>
-        <div style="display:flex;align-items:flex-end;">
-          <button id="btnFx" type="button" style="width:100%;">ดึงเรทสด</button>
-        </div>
-      </div>
-      <div class="hint" id="fxStatus">ใช้เรทที่กรอกในเครื่อง (กด "ดึงเรทสด" เพื่ออัปเดต)</div>
     </div>
 
     <div class="card">
@@ -187,22 +172,18 @@
         <div class="stat-box">
           <div class="stat-label">มูลค่าปัจจุบัน</div>
           <div class="stat-val" id="marketVal">$2,500.00</div>
-          <div class="stat-sub" id="marketValThb">฿87,500</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">ต้นทุนรวม</div>
           <div class="stat-val" id="totalCost">$2,500.00</div>
-          <div class="stat-sub" id="totalCostThb">฿87,500</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">กำไร / ขาดทุน</div>
           <div class="stat-val" id="pnl">$0.00</div>
-          <div class="stat-sub" id="pnlThb">฿0</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">ผลตอบแทน</div>
           <div class="stat-val" id="pnlPct">0.00%</div>
-          <div class="stat-sub" id="fxHint">เรท 35.00 ฿/$</div>
         </div>
       </div>
       <div class="bar-wrap">
@@ -242,7 +223,6 @@
         <div class="stat-box">
           <div class="stat-label">ความเสี่ยงรวมพอร์ต</div>
           <div class="stat-val neg" id="riskTotal">$300.00</div>
-          <div class="stat-sub" id="riskTotalThb">฿10,500</div>
         </div>
       </div>
     </div>
@@ -268,11 +248,7 @@
       btnFetch: document.getElementById("btnFetch"),
       btnToggleKey: document.getElementById("btnToggleKey"),
       btnClearKey: document.getElementById("btnClearKey"),
-      keyHint: document.getElementById("keyHint"),
       btnPrivacy: document.getElementById("btnPrivacy"),
-      fxRate: document.getElementById("fxRate"),
-      btnFx: document.getElementById("btnFx"),
-      fxStatus: document.getElementById("fxStatus"),
       btnReset: document.getElementById("btnReset"),
       btnExport: document.getElementById("btnExport"),
       btnImport: document.getElementById("btnImport"),
@@ -288,25 +264,19 @@
       statusDot: document.getElementById("statusDot"),
       statusText: document.getElementById("statusText"),
       marketVal: document.getElementById("marketVal"),
-      marketValThb: document.getElementById("marketValThb"),
       totalCost: document.getElementById("totalCost"),
-      totalCostThb: document.getElementById("totalCostThb"),
       pnl: document.getElementById("pnl"),
-      pnlThb: document.getElementById("pnlThb"),
       pnlPct: document.getElementById("pnlPct"),
-      fxHint: document.getElementById("fxHint"),
       barFill: document.getElementById("barFill"),
       barLabel: document.getElementById("barLabel"),
       stopPrice: document.getElementById("stopPrice"),
       riskPerShare: document.getElementById("riskPerShare"),
       targetPrice: document.getElementById("targetPrice"),
       riskTotal: document.getElementById("riskTotal"),
-      riskTotalThb: document.getElementById("riskTotalThb"),
       historyList: document.getElementById("historyList"),
     };
 
     const fmtMoney = (n) => privacyMode ? "••••" : (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fmtThb = (n) => privacyMode ? "฿••••" : (n < 0 ? "-฿" : "฿") + Math.abs(n).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
     function getState() {
       return {
@@ -316,7 +286,6 @@
         fee: els.fee.value,
         atrVal: els.atrVal.value,
         atrMult: els.atrMult.value,
-        fxRate: els.fxRate.value,
         autoRefresh: els.autoRefresh.checked
       };
     }
@@ -333,7 +302,7 @@
         const raw = localStorage.getItem("ntsk_data");
         if (raw) {
           const d = JSON.parse(raw);
-          ["shares", "avgPrice", "currentPrice", "fee", "atrVal", "atrMult", "fxRate"].forEach(k => {
+          ["shares", "avgPrice", "currentPrice", "fee", "atrVal", "atrMult"].forEach(k => {
             if (d[k] !== undefined) els[k].value = d[k];
           });
           if (d.autoRefresh !== undefined) els.autoRefresh.checked = d.autoRefresh;
@@ -377,7 +346,6 @@
       const fee = parseFloat(els.fee.value) || 0;
       const atr = Math.max(0, parseFloat(els.atrVal.value) || 0);
       const mult = Math.max(0.1, parseFloat(els.atrMult.value) || 1);
-      const fx = Math.max(0, parseFloat(els.fxRate.value) || 35);
 
       const marketVal = shares * cur;
       const totalCost = (shares * avg) + fee;
@@ -386,13 +354,9 @@
 
       els.displayPrice.textContent = fmtMoney(cur);
       els.marketVal.textContent = fmtMoney(marketVal);
-      els.marketValThb.textContent = fmtThb(marketVal * fx);
       els.totalCost.textContent = fmtMoney(totalCost);
-      els.totalCostThb.textContent = fmtThb(totalCost * fx);
       els.pnl.textContent = (pnl > 0 && !privacyMode ? "+" : "") + fmtMoney(pnl);
-      els.pnlThb.textContent = (pnl > 0 && !privacyMode ? "+" : "") + fmtThb(pnl * fx);
       els.pnlPct.textContent = privacyMode ? "••%" : (pnlPct > 0 ? "+" : "") + pnlPct.toFixed(2) + "%";
-      els.fxHint.textContent = "เรท " + fx.toFixed(2) + " ฿/$";
 
       els.pnl.className = "stat-val " + (pnl > 0 ? "pos" : pnl < 0 ? "neg" : "");
       els.pnlPct.className = "stat-val " + (pnl > 0 ? "pos" : pnl < 0 ? "neg" : "");
@@ -406,7 +370,6 @@
       els.riskPerShare.textContent = fmtMoney(riskShare);
       els.targetPrice.textContent = fmtMoney(target);
       els.riskTotal.textContent = fmtMoney(riskTotal);
-      els.riskTotalThb.textContent = fmtThb(riskTotal * fx);
 
       const clamped = Math.max(-30, Math.min(30, pnlPct));
       els.barFill.style.width = (50 + (clamped / 30) * 50) + "%";
@@ -444,32 +407,6 @@
       }
     }
 
-    async function fetchFxRate() {
-      els.fxStatus.textContent = "กำลังดึงเรท USD/THB...";
-      const sources = [
-        async () => {
-          const d = await fetchJsonWithTimeout("https://api.frankfurter.app/latest?from=USD&to=THB");
-          return d && d.rates && d.rates.THB;
-        },
-        async () => {
-          const d = await fetchJsonWithTimeout("https://open.er-api.com/v6/latest/USD");
-          return d && d.rates && d.rates.THB;
-        }
-      ];
-      for (const fn of sources) {
-        try {
-          const rate = await fn();
-          if (rate) {
-            els.fxRate.value = Number(rate).toFixed(2);
-            calculate();
-            els.fxStatus.textContent = `อัปเดตเรทสด ${Number(rate).toFixed(2)} ฿/$ (${new Date().toLocaleTimeString("th-TH")})`;
-            return;
-          }
-        } catch (e) {}
-      }
-      els.fxStatus.textContent = "ดึงเรทสดไม่สำเร็จ (อาจถูกเครือข่าย/DNS บล็อก — กรอกเรทเองได้)";
-    }
-
     async function fetchLivePrice() {
       const key = els.apiKey.value.trim();
       if (!key) {
@@ -481,4 +418,80 @@
 
       setStatus("", "กำลังดึงราคา " + SYMBOL + "...");
       try {
-        const da
+        const data = await fetchJsonWithTimeout(`https://finnhub.io/api/v1/quote?symbol=${SYMBOL}&token=${encodeURIComponent(key)}`);
+        if (!data || !data.c || data.c === 0) {
+          throw new Error("ไม่พบราคาหุ้น (เช็ก Key หรือสัญลักษณ์)");
+        }
+        els.currentPrice.value = Number(data.c).toFixed(2);
+        calculate();
+        pushHistory(data.c, data.dp);
+        const now = new Date().toLocaleTimeString("th-TH");
+        const chg = data.dp ? ` (${data.dp > 0 ? "+" : ""}${data.dp.toFixed(2)}%)` : "";
+        setStatus("ok", `อัปเดตล่าสุด ${now}${chg}`);
+      } catch (err) {
+        const msg = err.name === "AbortError" ? "หมดเวลาเชื่อมต่อ (Timeout)" : err.message;
+        setStatus("err", "ดึงราคาไม่สำเร็จ: " + msg);
+      }
+    }
+
+    [els.shares, els.avgPrice, els.currentPrice, els.fee, els.atrVal, els.atrMult].forEach(el => {
+      el.addEventListener("input", calculate);
+    });
+    els.autoRefresh.addEventListener("change", saveInputs);
+    els.btnFetch.addEventListener("click", fetchLivePrice);
+
+    els.btnToggleKey.addEventListener("click", () => {
+      const isPass = els.apiKey.type === "password";
+      els.apiKey.type = isPass ? "text" : "password";
+      els.btnToggleKey.textContent = isPass ? "ซ่อน Key" : "ดู Key";
+    });
+
+    els.btnPrivacy.addEventListener("click", () => {
+      privacyMode = !privacyMode;
+      els.btnPrivacy.textContent = privacyMode ? "แสดงตัวเลข" : "ซ่อนตัวเลข";
+      calculate();
+      renderHistory();
+    });
+
+    els.btnClearKey.addEventListener("click", () => {
+      try { localStorage.removeItem("ntsk_finnhub_key"); } catch (e) {}
+      els.apiKey.value = "";
+      els.apiKey.type = "password";
+      els.btnToggleKey.textContent = "ดู Key";
+      setStatus("", "ลบ API Key ออกจากเครื่องแล้ว");
+    });
+
+    els.btnReset.addEventListener("click", () => {
+      els.shares.value = 100;
+      els.avgPrice.value = 25;
+      els.currentPrice.value = 25;
+      els.fee.value = 0;
+      els.atrVal.value = 1.5;
+      els.atrMult.value = 2;
+      calculate();
+    });
+
+    els.btnExport.addEventListener("click", () => {
+      const payload = { state: getState(), history: getHistory(), exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ntsk-dashboard-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.btnImport.addEventListener("click", () => els.importFile.click());
+    els.importFile.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.state) {
+          ["shares", "avgPrice", "currentPrice", "fee", "atrVal", "atrMult"].forEach(k => {
+            if (data.state[k] !== undefined) els[k].value = data.state[k];
+          });
+          if (data.state.autoRefresh !== undefined) els.autoRefresh.che
+
+          
