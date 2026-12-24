@@ -1,1 +1,423 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Screener v2 — Multi-Source + Manual</title>
+  <style>
+    :root {
+      --bg:#070d19; --card:#101b30; --card2:#0a1324; --line:#1f3152;
+      --txt:#eef4ff; --mut:#8fa3c7; --ok:#10b981; --bad:#f43f5e;
+      --blue:#2563eb; --amber:#f59e0b;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif;
+      background:radial-gradient(circle at top,#0f1f3d 0%,var(--bg) 58%);
+      color:var(--txt); padding:14px; min-height:100vh;
+    }
+    .wrap { max-width:1060px; margin:0 auto; display:grid; gap:14px; }
+    .card {
+      background:rgba(16,27,48,.95); border:1px solid var(--line);
+      border-radius:18px; padding:16px; box-shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .kicker { font-size:11px; letter-spacing:.14em; color:#60a5fa; font-weight:700; }
+    h1 { margin:4px 0 0; font-size:22px; }
+    .sub { font-size:12px; color:var(--mut); }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .grid-f { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-top:12px; }
+    label { display:grid; gap:5px; font-size:12px; color:var(--mut); }
+    input,select,button {
+      font:inherit; font-size:13px; border-radius:11px;
+      border:1px solid var(--line); background:#091120; color:var(--txt); padding:9px 11px;
+    }
+    input[type="checkbox"] { width:auto; padding:0; accent-color:var(--ok); }
+    .chk { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--txt); padding-top:18px; }
+    button { cursor:pointer; font-weight:700; }
+    .btn-ok { background:var(--ok); border-color:var(--ok); color:#03150e; }
+    .btn-blue { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .btn-ghost { background:#12203a; color:#cbd5e1; }
+    .btn-sm { padding:5px 9px; font-size:11px; border-radius:8px; }
+    .scroll-x { overflow-x:auto; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+    th,td { padding:9px 7px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+    th { color:var(--mut); font-weight:600; }
+    .pos { color:var(--ok); } .neg { color:var(--bad); } .warn { color:var(--amber); }
+    .status { font-size:12px; color:var(--mut); margin-top:10px; line-height:1.5; }
+    .editor {
+      margin-top:12px; padding:12px; border-radius:14px;
+      background:var(--card2); border:1px solid var(--line); display:none; gap:10px;
+    }
+    .editor.open { display:grid; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <div class="top">
+        <div>
+          <div class="kicker">STOCK SCREENER V2 • MULTI-SOURCE + MANUAL</div>
+          <h1>ตัวสแกนตั้งค่าได้ (รองรับ 0 และ -100)</h1>
+          <div class="sub">ถ้า proxy โดนบล็อก ให้ใช้ปุ่ม "ทดสอบ 1 ตัว" หรือกรอกค่าเองรายตัวได้ทันที</div>
+        </div>
+        <div class="row">
+          <button type="button" id="scanBtn" class="btn-ok">▶ สแกนทั้งหมด</button>
+          <button type="button" id="testOneBtn" class="btn-blue">ทดสอบ 1 ตัว</button>
+          <button type="button" id="zeroBtn" class="btn-ghost">ตั้งเป็น 0</button>
+          <button type="button" id="clearFilterBtn" class="btn-ghost">ล้างตัวกรอง</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <select id="apiProvider">
+          <option value="none">ไม่ใช้ API Key (ลอง Proxy ฟรี)</option>
+          <option value="finnhub">Finnhub Key (ราคาล่าสุด)</option>
+          <option value="twelvedata">TwelveData Key (ราคาล่าสุด)</option>
+        </select>
+        <input id="apiKey" type="password" placeholder="API Key (ถ้ามี)" style="width:190px" />
+        <button type="button" id="saveKeyBtn" class="btn-ghost">บันทึก Key</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <input id="addSym" placeholder="เพิ่มหุ้น เช่น NTSK, QQQ" style="width:170px;text-transform:uppercase" />
+        <button type="button" id="addBtn" class="btn-blue">+ เพิ่มหุ้น</button>
+        <input id="tsiLen" type="number" value="14" min="2" style="width:80px" />
+        <span class="sub">TSI Length</span>
+      </div>
+
+      <div class="grid-f">
+        <label>EMA 200 ห่างขั้นต่ำ (%)<input id="emaMin" type="number" step="0.1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label>EMA 200 ห่างสูงสุด (%)<input id="emaMax" type="number" step="0.1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label>TSI ขั้นต่ำ (-100..100)<input id="tsiMin" type="number" min="-100" max="100" step="1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label>TSI สูงสุด (-100..100)<input id="tsiMax" type="number" min="-100" max="100" step="1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label>BPI ขั้นต่ำ (-100..100)<input id="bpiMin" type="number" min="-100" max="100" step="1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label>BPI สูงสุด (-100..100)<input id="bpiMax" type="number" min="-100" max="100" step="1" placeholder="ว่าง = ไม่กรอง" /></label>
+        <label class="chk"><input id="useFilter" type="checkbox" /> เปิดใช้ตัวกรอง</label>
+        <label>เรียงตาม
+          <select id="sortBy">
+            <option value="emaDist">% vs EMA 200</option>
+            <option value="tsi">TSI</option>
+            <option value="bpi">BPI (-100..100)</option>
+            <option value="symbol">ชื่อหุ้น</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="editor" id="editorBox">
+        <div class="top">
+          <strong>แก้ไขค่าเอง: <span id="edSym">-</span></strong>
+          <button type="button" id="edClose" class="btn-ghost btn-sm">ปิด</button>
+        </div>
+        <div class="grid-f" style="margin-top:0">
+          <label>ราคา ($)<input id="edPrice" type="number" step="0.01" /></label>
+          <label>EMA 200 ($)<input id="edEma" type="number" step="0.01" /></label>
+          <label>TSI (-100..100)<input id="edTsi" type="number" step="0.1" min="-100" max="100" /></label>
+          <label>BPI (-100..100)<input id="edBpi" type="number" step="0.1" min="-100" max="100" /></label>
+        </div>
+        <div class="row">
+          <button type="button" id="edSave" class="btn-ok btn-sm">บันทึกแถวนี้</button>
+        </div>
+      </div>
+
+      <div class="status" id="status">สถานะ: พร้อมใช้งาน</div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <strong>ผลลัพธ์ (<span id="shown">0</span> / <span id="total">0</span>)</strong>
+        <span class="sub">ข้อมูลที่แก้เองจะถูกเก็บในเครื่อง</span>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>หุ้น</th>
+              <th>ราคา</th>
+              <th>EMA 200</th>
+              <th>% vs EMA 200</th>
+              <th>TSI</th>
+              <th>BPI</th>
+              <th>แหล่ง</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const STORE_ROWS = 'screener_v2_rows_v1';
+    const STORE_KEY = 'screener_v2_key_v1';
+    const STORE_PROV = 'screener_v2_prov_v1';
+    const DEFAULT_WL = ['NTSK','QQQ','SPY','NVDA','AAPL','SOFI','INTC','AMZN','CRWD','SNOW','PLTR','META','UBER','MSFT','AMD','HOOD','COIN'];
+
+    let rows = [];
+    let scanning = false;
+    let editingSym = null;
+
+    function loadRows() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_ROWS) || 'null');
+        if (Array.isArray(saved) && saved.length) { rows = saved; return; }
+      } catch (_) {}
+      rows = DEFAULT_WL.map(symbol => ({ symbol, price: 0, ema200: 0, emaDist: 0, tsi: 0, bpi: 0, src: '-', manual: false }));
+    }
+
+    function saveRows() {
+      localStorage.setItem(STORE_ROWS, JSON.stringify(rows));
+    }
+
+    function emaSeries(arr, p) {
+      if (arr.length < p) return [];
+      const k = 2 / (p + 1);
+      const out = [];
+      let e = arr.slice(0, p).reduce((a, b) => a + b, 0) / p;
+      out.push(e);
+      for (let i = p; i < arr.length; i++) { e = arr[i] * k + e * (1 - k); out.push(e); }
+      return out;
+    }
+
+    function calcTSI(closes, r = 14, s = 7) {
+      if (closes.length < r + s + 2) return 0;
+      const mom = [], absMom = [];
+      for (let i = 1; i < closes.length; i++) { const d = closes[i] - closes[i - 1]; mom.push(d); absMom.push(Math.abs(d)); }
+      const m2 = emaSeries(emaSeries(mom, r), s);
+      const a2 = emaSeries(emaSeries(absMom, r), s);
+      if (!m2.length || !a2.length || a2.at(-1) === 0) return 0;
+      return Math.max(-100, Math.min(100, (m2.at(-1) / a2.at(-1)) * 100));
+    }
+
+    function calcBPI(highs, lows, closes, p = 14) {
+      if (closes.length <= p) return 0;
+      const trs = [];
+      for (let i = 1; i < closes.length; i++) {
+        trs.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
+      }
+      const atr = trs.slice(-p).reduce((a, b) => a + b, 0) / p || 1;
+      const raw = (((highs.at(-1) - closes.at(-1)) - (closes.at(-1) - lows.at(-1))) / atr) * 100;
+      return Math.max(-100, Math.min(100, raw));
+    }
+
+    async function fetchYahoo(sym, tsiLen) {
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`;
+      const endpoints = [
+        yUrl,
+        `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yUrl)}`
+      ];
+      for (const u of endpoints) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 7000);
+          const res = await fetch(u, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(t);
+          if (!res.ok) continue;
+          const j = await res.json();
+          const r = j?.chart?.result?.[0];
+          if (!r) continue;
+          const q = r.indicators.quote[0];
+          const closes = [], highs = [], lows = [];
+          for (let i = 0; i < q.close.length; i++) {
+            if (q.close[i] != null && q.high[i] != null && q.low[i] != null) {
+              closes.push(q.close[i]); highs.push(q.high[i]); lows.push(q.low[i]);
+            }
+          }
+          if (closes.length < 20) continue;
+          const price = r.meta.regularMarketPrice ?? closes.at(-1);
+          const e200 = closes.length >= 200 ? (emaSeries(closes, 200).at(-1) || 0) : 0;
+          const emaDist = e200 ? ((price - e200) / e200) * 100 : 0;
+          return { symbol: sym, price, ema200, emaDist, tsi: calcTSI(closes, tsiLen, 7), bpi: calcBPI(highs, lows, closes, 14), src: 'Yahoo' };
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function fetchApiPrice(sym, existing) {
+      const prov = $('apiProvider').value;
+      const key = $('apiKey').value.trim();
+      if (prov === 'none' || !key) return null;
+      try {
+        if (prov === 'finnhub') {
+          const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(key)}`);
+          const d = await res.json();
+          if (typeof d.c === 'number' && d.c > 0) {
+            const ema200 = existing?.ema200 || 0;
+            return { symbol: sym, price: d.c, ema200, emaDist: ema200 ? ((d.c - ema200) / ema200) * 100 : 0, tsi: existing?.tsi || 0, bpi: existing?.bpi || 0, src: 'Finnhub' };
+          }
+        } else if (prov === 'twelvedata') {
+          const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(sym)}&apikey=${encodeURIComponent(key)}`);
+          const d = await res.json();
+          const p = parseFloat(d?.price);
+          if (p > 0) {
+            const ema200 = existing?.ema200 || 0;
+            return { symbol: sym, price: p, ema200, emaDist: ema200 ? ((p - ema200) / ema200) * 100 : 0, tsi: existing?.tsi || 0, bpi: existing?.bpi || 0, src: '12Data' };
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function fetchOne(sym, existing) {
+      const tsiLen = Math.max(2, +$('tsiLen').value || 14);
+      const y = await fetchYahoo(sym, tsiLen);
+      if (y) return { ...y, manual: false };
+      const api = await fetchApiPrice(sym, existing);
+      if (api) return { ...api, manual: false };
+      return null;
+    }
+
+    function parseOpt(id) {
+      const v = $(id).value.trim();
+      if (v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function render() {
+      const useF = $('useFilter').checked;
+      const emaMin = parseOpt('emaMin'), emaMax = parseOpt('emaMax');
+      const tsiMin = parseOpt('tsiMin'), tsiMax = parseOpt('tsiMax');
+      const bpiMin = parseOpt('bpiMin'), bpiMax = parseOpt('bpiMax');
+      const sortBy = $('sortBy').value;
+
+      const list = rows
+        .filter(r => {
+          if (!useF) return true;
+          if (emaMin !== null && r.emaDist < emaMin) return false;
+          if (emaMax !== null && r.emaDist > emaMax) return false;
+          if (tsiMin !== null && r.tsi < tsiMin) return false;
+          if (tsiMax !== null && r.tsi > tsiMax) return false;
+          if (bpiMin !== null && r.bpi < bpiMin) return false;
+          if (bpiMax !== null && r.bpi > bpiMax) return false;
+          return true;
+        })
+        .sort((a, b) => sortBy === 'symbol' ? a.symbol.localeCompare(b.symbol) : b[sortBy] - a[sortBy]);
+
+      $('shown').textContent = list.length;
+      $('total').textContent = rows.length;
+      $('tbody').innerHTML = list.map(r => `
+        <tr>
+          <td><strong>${r.symbol}</strong></td>
+          <td>${r.price ? '$' + Number(r.price).toFixed(2) : '-'}</td>
+          <td>${r.ema200 ? '$' + Number(r.ema200).toFixed(2) : '-'}</td>
+          <td class="${r.emaDist >= 0 ? 'pos' : 'neg'}">${r.ema200 ? (r.emaDist >= 0 ? '+' : '') + Number(r.emaDist).toFixed(2) + '%' : '-'}</td>
+          <td class="${r.tsi >= 0 ? 'pos' : 'neg'}">${Number(r.tsi).toFixed(1)}</td>
+          <td class="${r.bpi >= 0 ? 'pos' : 'neg'}">${Number(r.bpi).toFixed(1)}</td>
+          <td class="sub">${r.manual ? 'กำหนดเอง' : r.src}</td>
+          <td><button type="button" class="btn-ghost btn-sm" onclick="openEditor('${r.symbol}')">แก้</button></td>
+        </tr>
+      `).join('');
+    }
+
+    window.openEditor = (sym) => {
+      const r = rows.find(x => x.symbol === sym);
+      if (!r) return;
+      editingSym = sym;
+      $('edSym').textContent = sym;
+      $('edPrice').value = r.price || '';
+      $('edEma').value = r.ema200 || '';
+      $('edTsi').value = r.tsi || 0;
+      $('edBpi').value = r.bpi || 0;
+      $('editorBox').classList.add('open');
+    };
+
+    $('edClose').onclick = () => $('editorBox').classList.remove('open');
+    $('edSave').onclick = () => {
+      const r = rows.find(x => x.symbol === editingSym);
+      if (!r) return;
+      r.price = +$('edPrice').value || 0;
+      r.ema200 = +$('edEma').value || 0;
+      r.tsi = Math.max(-100, Math.min(100, +$('edTsi').value || 0));
+      r.bpi = Math.max(-100, Math.min(100, +$('edBpi').value || 0));
+      r.emaDist = r.ema200 ? ((r.price - r.ema200) / r.ema200) * 100 : 0;
+      r.manual = true;
+      r.src = 'Manual';
+      saveRows();
+      render();
+      $('editorBox').classList.remove('open');
+      $('status').textContent = `สถานะ: บันทึกค่าของ ${r.symbol} แล้ว`;
+    };
+
+    $('testOneBtn').onclick = async () => {
+      const sym = ($('addSym').value.trim() || rows[0]?.symbol || 'AAPL').toUpperCase();
+      $('status').textContent = `กำลังทดสอบดึง ${sym}...`;
+      const old = rows.find(x => x.symbol === sym);
+      const res = await fetchOne(sym, old);
+      if (res) {
+        if (old) Object.assign(old, res);
+        else rows.push({ ...res, manual: false });
+        saveRows();
+        render();
+        $('status').textContent = `ทดสอบสำเร็จ: ${sym} ราคา $${res.price.toFixed(2)} (แหล่ง: ${res.src})`;
+      } else {
+        $('status').textContent = `ทดสอบไม่สำเร็จ: เครือข่าย/Proxy บล็อก ${sym} — กด "แก้" เพื่อกรอกค่าเองได้`;
+      }
+    };
+
+    $('scanBtn').onclick = async () => {
+      if (scanning) return;
+      scanning = true;
+      $('scanBtn').disabled = true;
+      let ok = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        $('status').textContent = `กำลังสแกน ${r.symbol} (${i + 1}/${rows.length})...`;
+        const d = await fetchOne(r.symbol, r);
+        if (d) { Object.assign(r, d); ok++; }
+      }
+      scanning = false;
+      $('scanBtn').disabled = false;
+      saveRows();
+      render();
+      $('status').textContent = ok
+        ? `สแกนสำเร็จ ${ok}/${rows.length} หุ้น (${new Date().toLocaleTimeString('th-TH')})`
+        : `ดึงอัตโนมัติไม่ได้ (0/${rows.length}) — เครือข่าย/Proxy อาจบล็อกอยู่ สามารถกด "แก้" เพื่อกรอกค่าเองได้`;
+    };
+
+    $('saveKeyBtn').onclick = () => {
+      localStorage.setItem(STORE_KEY, $('apiKey').value.trim());
+      localStorage.setItem(STORE_PROV, $('apiProvider').value);
+      $('status').textContent = 'สถานะ: บันทึก API Key ลงเครื่องแล้ว';
+    };
+
+    $('zeroBtn').onclick = () => {
+      ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax'].forEach(id => $(id).value = '0');
+      $('useFilter').checked = true;
+      render();
+    };
+
+    $('clearFilterBtn').onclick = () => {
+      ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax'].forEach(id => $(id).value = '');
+      $('useFilter').checked = false;
+      render();
+    };
+
+    $('addBtn').onclick = () => {
+      const sym = $('addSym').value.trim().toUpperCase();
+      if (!sym) return;
+      if (!rows.some(x => x.symbol === sym)) {
+        rows.push({ symbol: sym, price: 0, ema200: 0, emaDist: 0, tsi: 0, bpi: 0, src: '-', manual: false });
+        saveRows();
+      }
+      $('addSym').value = '';
+      render();
+    };
+
+    ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax','useFilter','sortBy'].forEach(id => {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+
+    $('apiKey').value = localStorage.getItem(STORE_KEY) || '';
+    $('apiProvider').value = localStorage.getItem(STORE_PROV) || 'none';
+    loadRows();
+    render();
+  </script>
+</body>
+</html>
 
