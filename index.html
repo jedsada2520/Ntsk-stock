@@ -1,1 +1,298 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Screener — Customizable 0 / TSI / BPI</title>
+  <style>
+    :root {
+      --bg:#070d19; --card:#101b30; --card2:#0a1324; --line:#1f3152;
+      --txt:#eef4ff; --mut:#8fa3c7; --ok:#10b981; --bad:#f43f5e;
+      --blue:#2563eb; --amber:#f59e0b;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif;
+      background:radial-gradient(circle at top,#0f1f3d 0%,var(--bg) 58%);
+      color:var(--txt); padding:14px; min-height:100vh;
+    }
+    .wrap { max-width:1020px; margin:0 auto; display:grid; gap:14px; }
+    .card {
+      background:rgba(16,27,48,.94); border:1px solid var(--line);
+      border-radius:18px; padding:16px; box-shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .kicker { font-size:11px; letter-spacing:.14em; color:#60a5fa; font-weight:700; }
+    h1 { margin:4px 0 0; font-size:24px; }
+    .sub { font-size:12px; color:var(--mut); }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .grid-f { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-top:12px; }
+    label { display:grid; gap:5px; font-size:12px; color:var(--mut); }
+    input,select,button {
+      font:inherit; font-size:13px; border-radius:11px;
+      border:1px solid var(--line); background:#091120; color:var(--txt); padding:9px 11px;
+    }
+    input[type="checkbox"] { width:auto; padding:0; accent-color:var(--ok); }
+    .chk { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--txt); padding-top:18px; }
+    button { cursor:pointer; font-weight:700; }
+    .btn-ok { background:var(--ok); border-color:var(--ok); color:#03150e; }
+    .btn-blue { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .btn-ghost { background:#12203a; color:#cbd5e1; }
+    .scroll-x { overflow-x:auto; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+    th,td { padding:9px 7px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+    th { color:var(--mut); font-weight:600; }
+    tr.pick { cursor:pointer; }
+    tr.pick:hover { background:#142442; }
+    tr.active-row { background:#172d54; }
+    .pos { color:var(--ok); } .neg { color:var(--bad); }
+    .status { font-size:12px; color:var(--mut); margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <div class="top">
+        <div>
+          <div class="kicker">CUSTOM SCREENER • 0 / TSI / BPI</div>
+          <h1>ตัวสแกนตั้งค่าได้ (รองรับค่า 0 และ -100)</h1>
+          <div class="sub">เว้นว่าง = ไม่กรองช่องนั้น | กรอก 0 หรือ -100 ได้ตรง ๆ (ช่วยคำนวณ ไม่ส่งคำสั่งเทรด)</div>
+        </div>
+        <div class="row">
+          <button type="button" id="scanBtn" class="btn-ok">▶ สแกนทั้งหมด</button>
+          <button type="button" id="zeroBtn" class="btn-ghost">ตั้งเป็น 0</button>
+          <button type="button" id="clearFilterBtn" class="btn-ghost">ล้างตัวกรอง</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <input id="addSym" placeholder="เพิ่มหุ้น เช่น NTSK, QQQ" style="width:170px;text-transform:uppercase" />
+        <button type="button" id="addBtn" class="btn-blue">+ เพิ่มหุ้น</button>
+        <input id="tsiLen" type="number" value="14" min="2" style="width:85px" title="TSI Period" />
+        <span class="sub">TSI Length</span>
+      </div>
+
+      <div class="grid-f">
+        <label>EMA 200 ห่างขั้นต่ำ (%)<input id="emaMin" type="number" step="0.1" placeholder="เช่น 0 หรือ -10" /></label>
+        <label>EMA 200 ห่างสูงสุด (%)<input id="emaMax" type="number" step="0.1" placeholder="เช่น 0 หรือ 20" /></label>
+        <label>TSI ขั้นต่ำ (-100..100)<input id="tsiMin" type="number" min="-100" max="100" step="1" placeholder="0" /></label>
+        <label>TSI สูงสุด (-100..100)<input id="tsiMax" type="number" min="-100" max="100" step="1" placeholder="0" /></label>
+        <label>BPI ขั้นต่ำ (-100..100)<input id="bpiMin" type="number" min="-100" max="100" step="1" placeholder="0" /></label>
+        <label>BPI สูงสุด (-100..100)<input id="bpiMax" type="number" min="-100" max="100" step="1" placeholder="0" /></label>
+        <label class="chk"><input id="useFilter" type="checkbox" /> เปิดใช้ตัวกรอง</label>
+        <label>เรียงตาม
+          <select id="sortBy">
+            <option value="emaDist">% vs EMA 200</option>
+            <option value="tsi">TSI</option>
+            <option value="bpi">BPI (norm)</option>
+            <option value="symbol">ชื่อหุ้น</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="status" id="status">สถานะ: พร้อมสแกน</div>
+    </section>
+
+    <section class="card">
+      <div class="top">
+        <strong>ผลลัพธ์ (<span id="shown">0</span> / <span id="total">0</span>)</strong>
+        <span class="sub">BPI เป็นค่า Normalize ช่วง -100 ถึง +100 เทียบกับ ATR</span>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>หุ้น</th>
+              <th>ราคา</th>
+              <th>EMA 200</th>
+              <th>% vs EMA 200</th>
+              <th>TSI</th>
+              <th>BPI (-100..100)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const DEFAULT_WL = ['NTSK','QQQ','SPY','NVDA','AAPL','SOFI','INTC','AMZN','CRWD','SNOW','PLTR','META','UBER','MSFT','AMD','HOOD','COIN'];
+    let watchlist = [...DEFAULT_WL];
+    let rows = watchlist.map(symbol => ({ symbol, price: 0, ema200: 0, emaDist: 0, tsi: 0, bpi: 0 }));
+    let scanning = false;
+
+    function emaSeries(arr, p) {
+      if (arr.length < p) return [];
+      const k = 2 / (p + 1);
+      const out = [];
+      let e = arr.slice(0, p).reduce((a, b) => a + b, 0) / p;
+      out.push(e);
+      for (let i = p; i < arr.length; i++) {
+        e = arr[i] * k + e * (1 - k);
+        out.push(e);
+      }
+      return out;
+    }
+
+    function calcTSI(closes, r = 14, s = 7) {
+      if (closes.length < r + s + 2) return 0;
+      const mom = [], absMom = [];
+      for (let i = 1; i < closes.length; i++) {
+        const d = closes[i] - closes[i - 1];
+        mom.push(d);
+        absMom.push(Math.abs(d));
+      }
+      const m1 = emaSeries(mom, r);
+      const a1 = emaSeries(absMom, r);
+      const m2 = emaSeries(m1, s);
+      const a2 = emaSeries(a1, s);
+      if (!m2.length || !a2.length || a2.at(-1) === 0) return 0;
+      return Math.max(-100, Math.min(100, (m2.at(-1) / a2.at(-1)) * 100));
+    }
+
+    function calcBPI(highs, lows, closes, p = 14) {
+      if (closes.length <= p) return 0;
+      const trs = [];
+      for (let i = 1; i < closes.length; i++) {
+        trs.push(Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1])));
+      }
+      const atr = trs.slice(-p).reduce((a, b) => a + b, 0) / p || 1;
+      const lastH = highs.at(-1), lastL = lows.at(-1), lastC = closes.at(-1);
+      const bull = lastH - lastC;
+      const bear = lastC - lastL;
+      const raw = ((bull - bear) / atr) * 100;
+      return Math.max(-100, Math.min(100, raw));
+    }
+
+    async function fetchOne(sym) {
+      const tsiLen = Math.max(2, +$('tsiLen').value || 14);
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`;
+      const proxies = [
+        `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`
+      ];
+      for (const u of proxies) {
+        try {
+          const res = await fetch(u, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const j = await res.json();
+          const r = j?.chart?.result?.[0];
+          if (!r) continue;
+          const q = r.indicators.quote[0];
+          const closes = [], highs = [], lows = [];
+          for (let i = 0; i < q.close.length; i++) {
+            if (q.close[i] != null && q.high[i] != null && q.low[i] != null) {
+              closes.push(q.close[i]); highs.push(q.high[i]); lows.push(q.low[i]);
+            }
+          }
+          if (closes.length < 200) continue;
+          const price = r.meta.regularMarketPrice ?? closes.at(-1);
+          const e200 = emaSeries(closes, 200).at(-1) || 0;
+          const emaDist = e200 ? ((price - e200) / e200) * 100 : 0;
+          const tsi = calcTSI(closes, tsiLen, 7);
+          const bpi = calcBPI(highs, lows, closes, 14);
+          return { symbol: sym, price, ema200, emaDist, tsi, bpi };
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function parseOptNum(id) {
+      const raw = $(id).value.trim();
+      if (raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function render() {
+      const useF = $('useFilter').checked;
+      const emaMin = parseOptNum('emaMin');
+      const emaMax = parseOptNum('emaMax');
+      const tsiMin = parseOptNum('tsiMin');
+      const tsiMax = parseOptNum('tsiMax');
+      const bpiMin = parseOptNum('bpiMin');
+      const bpiMax = parseOptNum('bpiMax');
+      const sortBy = $('sortBy').value;
+
+      const list = rows
+        .filter(r => {
+          if (!useF) return true;
+          if (emaMin !== null && r.emaDist < emaMin) return false;
+          if (emaMax !== null && r.emaDist > emaMax) return false;
+          if (tsiMin !== null && r.tsi < tsiMin) return false;
+          if (tsiMax !== null && r.tsi > tsiMax) return false;
+          if (bpiMin !== null && r.bpi < bpiMin) return false;
+          if (bpiMax !== null && r.bpi > bpiMax) return false;
+          return true;
+        })
+        .sort((a, b) => sortBy === 'symbol' ? a.symbol.localeCompare(b.symbol) : b[sortBy] - a[sortBy]);
+
+      $('shown').textContent = list.length;
+      $('total').textContent = rows.length;
+      $('tbody').innerHTML = list.map(r => `
+        <tr>
+          <td><strong>${r.symbol}</strong></td>
+          <td>${r.price ? '$' + r.price.toFixed(2) : '-'}</td>
+          <td>${r.ema200 ? '$' + r.ema200.toFixed(2) : '-'}</td>
+          <td class="${r.emaDist >= 0 ? 'pos' : 'neg'}">${r.ema200 ? (r.emaDist >= 0 ? '+' : '') + r.emaDist.toFixed(2) + '%' : '-'}</td>
+          <td class="${r.tsi >= 0 ? 'pos' : 'neg'}">${r.tsi.toFixed(1)}</td>
+          <td class="${r.bpi >= 0 ? 'pos' : 'neg'}">${r.bpi.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    $('scanBtn').onclick = async () => {
+      if (scanning) return;
+      scanning = true;
+      $('scanBtn').disabled = true;
+      const next = [];
+      let ok = 0;
+      for (let i = 0; i < watchlist.length; i++) {
+        const s = watchlist[i];
+        $('status').textContent = `กำลังสแกน ${s} (${i + 1}/${watchlist.length})...`;
+        const d = await fetchOne(s);
+        if (d) { next.push(d); ok++; }
+        else next.push(rows.find(x => x.symbol === s) || { symbol: s, price: 0, ema200: 0, emaDist: 0, tsi: 0, bpi: 0 });
+      }
+      rows = next;
+      scanning = false;
+      $('scanBtn').disabled = false;
+      $('status').textContent = `เสร็จ ${ok}/${watchlist.length} (${new Date().toLocaleTimeString('th-TH')})`;
+      render();
+    };
+
+    $('zeroBtn').onclick = () => {
+      ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax'].forEach(id => $(id).value = '0');
+      $('useFilter').checked = true;
+      render();
+    };
+
+    $('clearFilterBtn').onclick = () => {
+      ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax'].forEach(id => $(id).value = '');
+      $('useFilter').checked = false;
+      render();
+    };
+
+    $('addBtn').onclick = () => {
+      const sym = $('addSym').value.trim().toUpperCase();
+      if (!sym) return;
+      if (!watchlist.includes(sym)) {
+        watchlist.push(sym);
+        rows.push({ symbol: sym, price: 0, ema200: 0, emaDist: 0, tsi: 0, bpi: 0 });
+      }
+      $('addSym').value = '';
+      render();
+    };
+
+    ['emaMin','emaMax','tsiMin','tsiMax','bpiMin','bpiMax','useFilter','sortBy'].forEach(id => {
+      $(id).addEventListener('input', render);
+      $(id).addEventListener('change', render);
+    });
+
+    render();
+  </script>
+</body>
+</html>
 
