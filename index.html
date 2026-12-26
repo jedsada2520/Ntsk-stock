@@ -1,1 +1,282 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EOD Theory Interpreter — แยกส่วนแปลผล 4 ทฤษฎี</title>
+  <style>
+    :root {
+      --bg: #0c1118;
+      --panel: #141c27;
+      --panel-2: #1a2433;
+      --text: #e8eef6;
+      --muted: #93a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #263447;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+    .inputs-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 14px;
+    }
+    .btn-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .btn-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    button.t-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.t-btn.active {
+      background: var(--accent);
+      color: #071019;
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(34,197,94,0.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.4); }
+    .pill.bad { color: var(--bad); border-color: rgba(239,68,68,0.4); }
+    .verdict {
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .box .k { font-size: 11px; color: var(--muted); }
+    .box .v { font-size: 15px; font-weight: 700; margin-top: 3px; }
+    ul { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>เครื่องมือแยกส่วน: แปลผล 4 ทฤษฎี (EOD 1D)</h1>
+    <p class="sub">กรอกราคาฐาน / ยอด / ปิดวัน แล้วกดสลับปุ่ม เพื่ออ่านคำแปลผลแบบไม่ปนกับหน้าแดชบอร์ดหลัก</p>
+
+    <div class="inputs-bar">
+      <div class="field">
+        <label>ชื่อหุ้น</label>
+        <input id="inTicker" type="text" value="LUV" />
+      </div>
+      <div class="field">
+        <label>ฐานล่าสุด (Swing Low)</label>
+        <input id="inLow" type="number" step="0.01" value="40.92" />
+      </div>
+      <div class="field">
+        <label>ยอดล่าสุด (Swing High)</label>
+        <input id="inHigh" type="number" step="0.01" value="47.21" />
+      </div>
+      <div class="field">
+        <label>ราคาปิด 1D ล่าสุด</label>
+        <input id="inClose" type="number" step="0.01" value="43.65" />
+      </div>
+    </div>
+
+    <div class="btn-bar">
+      <button class="t-btn active" data-key="dow">Dow Theory</button>
+      <button class="t-btn" data-key="fib">Fibonacci</button>
+      <button class="t-btn" data-key="elliott">Elliott Wave</button>
+      <button class="t-btn" data-key="eod">EOD Gate</button>
+    </div>
+
+    <div class="card" id="card"></div>
+  </div>
+
+  <script>
+    const state = { key: "dow" };
+
+    function getVals() {
+      const ticker = (document.getElementById("inTicker").value || "TICKER").toUpperCase();
+      const low = parseFloat(document.getElementById("inLow").value) || 0;
+      const high = parseFloat(document.getElementById("inHigh").value) || 0;
+      const close = parseFloat(document.getElementById("inClose").value) || 0;
+      const diff = Math.max(high - low, 0.0001);
+      const posPct = ((close - low) / diff) * 100;
+      return { ticker, low, high, close, diff, posPct };
+    }
+
+    function render() {
+      const { ticker, low, high, close, diff, posPct } = getVals();
+      const r382 = high - diff * 0.382;
+      const r500 = high - diff * 0.5;
+      const r618 = high - diff * 0.618;
+
+      let card = {};
+
+      if (state.key === "dow") {
+        let status = "พักตัวในกรอบ", cls = "warn", msg = "";
+        if (close > high) {
+          status = "เบรกยอด (HH)"; cls = "ok";
+          msg = `${ticker} ปิดเหนือยอดเดิม (${high.toFixed(2)}) ได้ โครงสร้าง Dow Theory ฝั่งขึ้นได้เปรียบ`;
+        } else if (close < low) {
+          status = "หลุดฐาน (LL)"; cls = "bad";
+          msg = `${ticker} ปิดใต้ฐานเดิม (${low.toFixed(2)}) ถือว่าโครงสร้างยกโลว์เสียทรง ควรชะลอหรือคัดออก`;
+        } else {
+          msg = `${ticker} ปิดอยู่ที่ ${close.toFixed(2)} (${posPct.toFixed(0)}% ของกรอบ ${low.toFixed(2)}–${high.toFixed(2)}) ยังเป็นแค่การฟื้นตัวในกรอบ ยังไม่ยืนยันเบรกยอดใหม่`;
+        }
+        card = {
+          title: `Dow Theory · ${ticker}`, pill: status, cls, verdict: msg,
+          kpis: [["ฐานเดิม (Low)", low.toFixed(2)], ["ยอดเดิม (High)", high.toFixed(2)], ["ตำแหน่งราคา", `${posPct.toFixed(1)}% ของกรอบ`]],
+          bullets: [
+            "ผ่านเกณฑ์ขาขึ้นเต็มตัวเมื่อปิดแท่ง 1D เหนือยอดเดิมและย่อไม่หลุดฐาน",
+            "ถ้าอยู่กลางกรอบแบบนี้ ให้มองเป็นรอบเด้งสั้น ๆ ไม่ใช่ขาขึ้นเต็มรอบ"
+          ]
+        };
+      } else if (state.key === "fib") {
+        let status = "โซนกลางกรอบ", cls = "warn", msg = "";
+        if (close >= r382) {
+          status = "ย่อตื้น (แข็งแรง)"; cls = "ok";
+          msg = `${ticker} ยืนเหนือโซน Fib 38.2% (${r382.toFixed(2)}) แรงขายยังกดลงได้ไม่ลึก`;
+        } else if (close >= r618) {
+          status = "โซนรับทองคำ"; cls = "warn";
+          msg = `${ticker} อยู่ระหว่าง Fib 38.2%–61.8% (${r618.toFixed(2)}–${r382.toFixed(2)}) เป็นโซนทดสอบแรงซื้อสำคัญ`;
+        } else {
+          status = "หลุด 61.8% (อ่อนแรง)"; cls = "bad";
+          msg = `${ticker} ปิดต่ำกว่า Fib 61.8% (${r618.toFixed(2)}) การย่อรอบนี้ลึกเกินไป ระวังหลุดกลับลงฐาน ${low.toFixed(2)}`;
+        }
+        card = {
+          title: `Fibonacci Retracement · ${ticker}`, pill: status, cls, verdict: msg,
+          kpis: [["38.2% (ย่อตื้น)", r382.toFixed(2)], ["50.0% (กึ่งกลาง)", r500.toFixed(2)], ["61.8% (ทองคำ)", r618.toFixed(2)]],
+          bullets: [
+            "ตัวเลขนี้คำนวณจากยอดลงฐาน — ใช้เป็นโซนวางแผน ไม่ใช่สัญญาณซื้ออัตโนมัติ",
+            "ถ้าจะใช้คู่กับ Stop Loss ให้ดูร่วมกับฐานเดิม (Swing Low)"
+          ]
+        };
+      } else if (state.key === "elliott") {
+        let status = "ช่วงพักตัว / ต้นคลื่น", cls = "warn", msg = "";
+        if (close > high) {
+          status = "ลุ้นคลื่น 3 (Impulse)"; cls = "ok";
+          msg = `${ticker} ทะลุยอดเดิม ${high.toFixed(2)} ได้แล้ว มีโอกาสกำลังเข้าสู่แรงส่งคลื่นถัดไป`;
+        } else if (close < low) {
+          status = "โครงสร้างคลื่นเสีย"; cls = "bad";
+          msg = `${ticker} หลุดฐาน ${low.toFixed(2)} ต้องล้างการนับคลื่นขาขึ้นเดิมและเริ่มนับใหม่`;
+        } else {
+          msg = `${ticker} ยังแกว่งอยู่ในช่วง ${low.toFixed(2)}–${high.toFixed(2)} คล้ายการจบคลื่นย่อ (A-B-C) หรือกำลังตั้งลำ Wave 1–2 ใหม่`;
+        }
+        card = {
+          title: `Elliott Wave · ${ticker}`, pill: status, cls, verdict: msg,
+          kpis: [["โซนยืนยัน", `> ${high.toFixed(2)}`], ["จุดนับคลื่นใหม่", `< ${low.toFixed(2)}`], ["สถานะกรอบ", `${posPct.toFixed(0)}%`]],
+          bullets: [
+            "ห้ามฝืนนับคลื่นเพื่อเข้าข้างฝั่งที่อยากถือ — ถ้าไม่ชัดให้ยึด Dow Theory แทน",
+            "ใช้แค่มองว่าเรากำลังอยู่ 'ต้นรอบ' หรือ 'ปลายรอบ'"
+          ]
+        };
+      } else {
+        card = {
+          title: `EOD Gate (กติกาจบวัน) · ${ticker}`, pill: "คุมความเสี่ยง", cls: "ok",
+          verdict: `เช็กราคาปิด ${close.toFixed(2)} ควบคู่กับ BBP 13 และ TSI 14 หลังตลาดปิดจริง — ไม่เอาไม้เก็งกำไรสั้นไปปนกับพอร์ตหลัก 5,000 บาท`,
+          kpis: [["BBP 13", "เขียวเหนือ 0"], ["TSI 14", "ตัดพ้นแดนลบ"], ["เพดาน NTSK", "≤ 30%"]],
+          bullets: [
+            "พอร์ตหลัก: AAPL (40%) / AMZN (30%) / NTSK (30% cap)",
+            "ไม้เสริม (เช่น LUV / PYPL): แยกขนาดไม้และจุดตัดขาดทุนชัดเจนก่อนกด"
+          ]
+        };
+      }
+
+      document.getElementById("card").innerHTML = `
+        <div class="card-top">
+          <h2 class="card-title">${card.title}</h2>
+          <span class="pill ${card.cls}">${card.pill}</span>
+        </div>
+        <div class="verdict"><strong>คำแปลผล:</strong> ${card.verdict}</div>
+        <div class="grid">
+          ${card.kpis.map(([k, v]) => `<div class="box"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}
+        </div>
+        <ul>${card.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+      `;
+    }
+
+    document.querySelectorAll(".t-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".t-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.key = btn.dataset.key;
+        render();
+      });
+    });
+
+    ["inTicker", "inLow", "inHigh", "inClose"].forEach(id => {
+      document.getElementById(id).addEventListener("input", render);
+    });
+
+    render();
+  </script>
+</body>
+</html>
 
