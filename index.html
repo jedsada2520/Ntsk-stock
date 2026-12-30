@@ -275,7 +275,32 @@
       document.getElementById(id).addEventListener("input", render);
     });
 
-    render();
+   function exportCsv() {
+  const ticker = document.getElementById("inTicker")?.value.trim() || "";
+  const low = document.getElementById("inLow")?.value.trim() || "";
+  const high = document.getElementById("inHigh")?.value.trim() || "";
+  const close = document.getElementById("inClose")?.value.trim() || "";
+  const theory = (typeof state !== "undefined" && state.key) ? state.key : "";
+  const cardText = document.getElementById("card")?.innerText.replace(/\s+/g, " ").trim() || "";
+
+  const headers = ["ticker", "swing_low", "swing_high", "close_1d", "theory", "summary"];
+  const row = [ticker, low, high, close, theory, cardText];
+
+  const escapeCsv = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = "\uFEFF" + [headers.map(escapeCsv).join(","), row.map(escapeCsv).join(",")].join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${ticker || "eod"}_${theory || "result"}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const exportBtn = document.getElementById("btnExportCsv");
+if (exportBtn) exportBtn.addEventListener("click", exportCsv);
+ render();
   </script>
 </body>
 </html>
