@@ -52,7 +52,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
     @media (min-width: 640px) {
       .btn-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -71,6 +71,24 @@
       background: var(--accent);
       color: #071019;
       border-color: var(--accent);
+    }
+    .actions-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+    }
+    button.export-btn {
+      background: var(--panel-2);
+      color: var(--ok);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.export-btn:hover {
+      background: rgba(34, 197, 94, 0.12);
     }
     .card {
       background: var(--panel);
@@ -149,20 +167,24 @@
     </div>
 
     <div class="btn-bar">
-      <button class="t-btn active" data-key="dow">Dow Theory</button>
-      <button class="t-btn" data-key="fib">Fibonacci</button>
-      <button class="t-btn" data-key="elliott">Elliott Wave</button>
-      <button class="t-btn" data-key="eod">EOD Gate</button>
+      <button type="button" class="t-btn active" data-key="dow">Dow Theory</button>
+      <button type="button" class="t-btn" data-key="fib">Fibonacci</button>
+      <button type="button" class="t-btn" data-key="elliott">Elliott Wave</button>
+      <button type="button" class="t-btn" data-key="eod">EOD Gate</button>
+    </div>
+
+    <div class="actions-bar">
+      <button type="button" id="btnExportCsv" class="export-btn">Export CSV</button>
     </div>
 
     <div class="card" id="card"></div>
   </div>
 
   <script>
-    const state = { key: "dow" };
+    const state = { key: "dow", lastCard: null };
 
     function getVals() {
-      const ticker = (document.getElementById("inTicker").value || "TICKER").toUpperCase();
+      const ticker = (document.getElementById("inTicker").value || "TICKER").trim().toUpperCase();
       const low = parseFloat(document.getElementById("inLow").value) || 0;
       const high = parseFloat(document.getElementById("inHigh").value) || 0;
       const close = parseFloat(document.getElementById("inClose").value) || 0;
@@ -188,7 +210,7 @@
           status = "หลุดฐาน (LL)"; cls = "bad";
           msg = `${ticker} ปิดใต้ฐานเดิม (${low.toFixed(2)}) ถือว่าโครงสร้างยกโลว์เสียทรง ควรชะลอหรือคัดออก`;
         } else {
-          msg = `${ticker} ปิดอยู่ที่ ${close.toFixed(2)} (${posPct.toFixed(0)}% ของกรอบ ${low.toFixed(2)}–${high.toFixed(2)}) ยังเป็นแค่การฟื้นตัวในกรอบ ยังไม่ยืนยันเบรกยอดใหม่`;
+          msg = `${ticker} ปิดอยู่ที่ ${close.toFixed(2)} (${posPct.toFixed(1)}% ของกรอบ ${low.toFixed(2)}–${high.toFixed(2)}) ยังเป็นแค่การฟื้นตัวในกรอบ ยังไม่ยืนยันเบรกยอดใหม่`;
         }
         card = {
           title: `Dow Theory · ${ticker}`, pill: status, cls, verdict: msg,
@@ -231,7 +253,7 @@
         }
         card = {
           title: `Elliott Wave · ${ticker}`, pill: status, cls, verdict: msg,
-          kpis: [["โซนยืนยัน", `> ${high.toFixed(2)}`], ["จุดนับคลื่นใหม่", `< ${low.toFixed(2)}`], ["สถานะกรอบ", `${posPct.toFixed(0)}%`]],
+          kpis: [["โซนยืนยัน", `> ${high.toFixed(2)}`], ["จุดนับคลื่นใหม่", `< ${low.toFixed(2)}`], ["สถานะกรอบ", `${posPct.toFixed(1)}%`]],
           bullets: [
             "ห้ามฝืนนับคลื่นเพื่อเข้าข้างฝั่งที่อยากถือ — ถ้าไม่ชัดให้ยึด Dow Theory แทน",
             "ใช้แค่มองว่าเรากำลังอยู่ 'ต้นรอบ' หรือ 'ปลายรอบ'"
@@ -249,6 +271,8 @@
         };
       }
 
+      state.lastCard = { ...card, ticker, low, high, close, posPct };
+
       document.getElementById("card").innerHTML = `
         <div class="card-top">
           <h2 class="card-title">${card.title}</h2>
@@ -260,6 +284,37 @@
         </div>
         <ul>${card.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
       `;
+    }
+
+    function exportCsv() {
+      const c = state.lastCard;
+      if (!c) return;
+
+      const headers = ["ticker", "swing_low", "swing_high", "close_1d", "pos_pct", "theory", "status", "verdict"];
+      const row = [
+        c.ticker,
+        c.low.toFixed(2),
+        c.high.toFixed(2),
+        c.close.toFixed(2),
+        `${c.posPct.toFixed(1)}%`,
+        state.key,
+        c.pill,
+        c.verdict
+      ];
+
+      const escapeCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = "\uFEFF" + [
+        headers.map(escapeCsv).join(","),
+        row.map(escapeCsv).join(",")
+      ].join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${c.ticker}_${state.key}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     document.querySelectorAll(".t-btn").forEach(btn => {
@@ -275,33 +330,9 @@
       document.getElementById(id).addEventListener("input", render);
     });
 
-   function exportCsv() {
-  const ticker = document.getElementById("inTicker")?.value.trim() || "";
-  const low = document.getElementById("inLow")?.value.trim() || "";
-  const high = document.getElementById("inHigh")?.value.trim() || "";
-  const close = document.getElementById("inClose")?.value.trim() || "";
-  const theory = (typeof state !== "undefined" && state.key) ? state.key : "";
-  const cardText = document.getElementById("card")?.innerText.replace(/\s+/g, " ").trim() || "";
+    document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
 
-  const headers = ["ticker", "swing_low", "swing_high", "close_1d", "theory", "summary"];
-  const row = [ticker, low, high, close, theory, cardText];
-
-  const escapeCsv = (v) => `"${String(v).replace(/"/g, '""')}"`;
-  const csv = "\uFEFF" + [headers.map(escapeCsv).join(","), row.map(escapeCsv).join(",")].join("\n");
-
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${ticker || "eod"}_${theory || "result"}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-const exportBtn = document.getElementById("btnExportCsv");
-if (exportBtn) exportBtn.addEventListener("click", exportCsv);
- render();
+    render();
   </script>
 </body>
 </html>
-
