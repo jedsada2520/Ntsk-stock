@@ -1,1 +1,162 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cycle Lab · ฝึกอ่านกราฟ</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a111e;--panel:#111c2e;--line:#23344d;--ink:#e8eef7;--mute:#8d9db5;--up:#22c08b;--dn:#f06a78;--am:#f2c265}
+body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.6 "Noto Sans Thai",system-ui,sans-serif;max-width:1000px;margin:auto}
+h1{font-size:19px;margin:0 0 10px}h2{font-size:14px;margin:0 0 6px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+input,select,button,.file{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:0 4px 6px 0}
+button.go{background:#17705a}input#sym{width:150px;text-transform:uppercase}
+#msg,small{color:var(--mute)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kpi b{display:block;font-size:20px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
 
+body{font-family:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;padding:14px 10px 40px;font-variant-numeric:tabular-nums}
+h1{font-size:23px;line-height:1.3;margin:4px 4px 14px;padding-bottom:10px;border-bottom:3px solid var(--am)}
+h2{font-size:16px;margin:0 0 10px}
+section{border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,button,.file{min-height:44px;box-sizing:border-box;border-radius:10px;padding:8px 14px;background:#0c1525}
+input:focus,select:focus,button:focus-visible{outline:2px solid #6aa8ff;outline-offset:1px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle;accent-color:#22c08b}
+.file{display:inline-flex;align-items:center}
+button{cursor:pointer}button:active{transform:scale(.97)}
+button.go{background:var(--up);border-color:var(--up);color:#06251b;font-weight:700}
+label{display:inline-block;margin:2px 0}
+.kpi{background:none;border:0;padding:0;gap:10px}
+.kpi>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--mute)}
+.kpi b{font-size:26px;color:var(--ink)}
+#trade b{display:block;background:#0c1525;border-left:4px solid #6aa8ff;border-radius:8px;padding:10px 12px}
+th{color:var(--mute);font-weight:500;font-size:12px}td,th{padding:9px 8px}
+tbody tr:nth-child(even){background:#ffffff08}
+#sr tr{cursor:pointer}#sr tr:active{background:#6aa8ff33}#sr td:first-child{font-weight:700}
+small{display:block;font-size:12px;line-height:1.6;margin-top:8px}
+nav{display:flex;gap:6px;position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 10px}nav button{flex:1;margin:0}nav button[aria-selected=true]{background:var(--am);border-color:var(--am);color:#241a02;font-weight:700}[hidden]{display:none!important}
+section.big{position:fixed;inset:0;z-index:50;margin:0;border-radius:0;overflow:auto;background:var(--panel)}
+.zoom{display:block;width:100%;margin:0 0 8px;background:var(--am);border-color:var(--am);color:#241a02;font-weight:700}
+nav button{padding:8px 4px}
+body:not(.showdeep) section.deep{display:none!important}
+#warn:not(:empty){border:2px solid var(--am);border-radius:10px;padding:8px 10px;margin:8px 0;font-weight:700}
+
+/* compact ui */
+body{padding:8px 8px calc(76px + env(safe-area-inset-bottom));max-width:720px}
+h1{font-size:17px;margin:2px 4px 8px;padding:0;border:0}
+h2{font-size:15px;margin:0 0 8px}
+section{padding:12px;margin-bottom:8px;border-radius:12px}
+input,select{font-size:16px}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);justify-content:center}
+nav button{max-width:144px;min-height:48px;font-size:13px;border-color:transparent;background:none}
+
+
+.search{display:flex;gap:6px}.search input{flex:1;min-width:0;margin:0}.search button{margin:0;white-space:nowrap}
+#msg:not(:empty),#bar:not(:empty){margin-top:6px}
+details.fold{margin:6px 0;border-top:1px solid var(--line)}
+details summary{cursor:pointer;min-height:40px;line-height:40px;color:var(--mute);font-size:13px}
+details.note small{margin:0 0 6px}
+.kpi{grid-template-columns:repeat(4,1fr);gap:6px}
+.kpi>div{padding:6px 8px;font-size:11px;min-width:0;border-radius:10px}
+.kpi b{font-size:16px;overflow-wrap:anywhere}
+.zoom{display:block;float:right;width:auto;min-height:32px;padding:2px 10px;margin:0 0 6px 6px;font-size:12px;background:none;border-color:var(--line);color:var(--mute);font-weight:500}
+[id=c1],[id=c2],[id=c3]{clear:both}
+#presets,#zones{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#presets button,#zones button{flex:1 1 40%;margin:0;font-size:13px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#0c1525}
+#mci>.scroll:first-child td{white-space:normal}
+h2.tg{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
+h2.tg::after{content:"▾";color:var(--am);font-size:20px}
+.shut>h2.tg::after{content:"▸"}
+.shut>:not(h2){display:none!important}
+.gone{display:none!important}
+</style></head><body>
+<h1>Cycle Lab <small style="display:inline;color:var(--mute)">ฝึกอ่านกราฟ เพื่อการศึกษา</small></h1>
+<div id="who" style="margin:-8px 4px 6px;color:var(--am);font-weight:700"></div>
+<nav><button data-tab="chart">กราฟ</button><button data-tab="scan">สแกน</button><button data-tab="intel">วิเคราะห์</button><button data-tab="news">ข่าว</button><button data-tab="port">พอร์ตจำลอง</button></nav>
+<section class="top">
+<div class="search"><input aria-label="ชื่อหุ้นสหรัฐ" autocomplete="off" enterkeyhint="go" id="sym" list="list" placeholder="พิมพ์ชื่อหุ้น" value=""/><button class="go" id="load">โหลดข้อมูล</button></div><datalist id="list"></datalist><div id="big" hidden aria-live="polite" style="margin:10px 0 4px"><b id="bsym"></b><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-variant-numeric:tabular-nums"><span id="bpx" style="font-size:2.8rem;font-weight:800;line-height:1.1"></span><span id="bchg" style="font-size:1.25rem;font-weight:700"></span></div><small id="btime" style="color:var(--mute)"></small></div>
+
+
+
+
+
+<details class="fold" id="opt"><summary>ตั้งค่ากราฟและข้อมูล</summary><select aria-label="กรอบเวลา" id="iv"><option value="1d">รายวัน</option><option value="1wk">รายสัปดาห์</option><option value="1h">1 ชั่วโมง</option></select><select aria-label="ย้อนหลัง" id="rg"><option value="6mo">6 เดือน</option><option value="1y">1 ปี</option><option selected="" value="2y">2 ปี</option></select><button id="auto">เปิดอัปเดตอัตโนมัติ</button><button id="exp">ส่งออก CSV</button><label class="file">นำเข้า CSV <input accept=".csv" hidden="" id="imp" type="file"/></label><input aria-label="API key" id="key" placeholder="Twelve Data API key (ไม่บังคับ)" style="width:100%;box-sizing:border-box" type="password"/><details><summary>วิธีใช้สำหรับมือใหม่</summary><p>1. ใส่ API key ของตัวเอง (กราฟ: twelvedata.com · สแกนและข่าว: massive.com)<br/>2. พิมพ์ชื่อย่อหุ้น เช่น AAPL แล้วกด “โหลดข้อมูล”<br/>3. แท็บ “วิเคราะห์” ดูสถานะ และเงื่อนไขที่ยังไม่ผ่าน<br/>4. ฝึกในแท็บ “พอร์ตจำลอง” ก่อนใช้เงินจริง<br/>สัญญาณในแอปใช้ศึกษา ไม่ใช่คำแนะนำการลงทุน</p></details></details><div id="msg" role="status"></div>
+<div id="bar" style="font-weight:700"></div><div id="warn" role="alert" style="color:var(--am)"></div>
+<div id="co"></div>
+<div><button id="star">☆ เก็บเป็นหุ้นโปรด</button><button id="gn">ดูข่าวหุ้นนี้</button></div><div id="favs"></div>
+
+</section><section class="kpi"><div>ราคาล่าสุด<b id="kp">-</b></div><div>TSI<b id="kt">-</b></div><div>BBP 13<b id="kb">-</b></div><div>สถานะโมเมนตัม<b id="ks">-</b></div></section><section><h2>ราคา</h2><label style="margin-right:14px;display:block"><input id="onm" type="checkbox"/> <span>จุดสัญญาณ</span></label> <label style="margin-right:14px"><input checked="" id="on13" type="checkbox"/> <span style="color:var(--am)">EMA 13</span></label><label><input checked="" id="on200" type="checkbox"/> <span style="color:#c084fc">EMA 200</span></label><div id="c1"></div></section><section><label>สูตรบนกราฟ <select id="formula"><option value="tv">ตามภาพ (ปรับความยาวได้ในแท็บสแกน)</option><option value="old">สูตรเดิมของแอป</option></select></label><h2 id="h2t">TSI</h2><label>เส้นของฉัน <input id="line2" step="0.1" style="width:90px" type="number" value="0"/></label> <b id="line2s"></b><div id="c2"></div></section><section><h2 id="h2b">BBP</h2><label>เส้นของฉัน <input id="line3" step="0.1" style="width:90px" type="number" value="0"/></label> <b id="line3s"></b><div id="c3"></div><small id="bnote"></small></section><section><h2>ผลทดสอบตามเงื่อนไข</h2><label>จุดออก <select id="exit"><option value="13">หลุด EMA 13</option><option value="50">หลุด EMA 50</option><option value="200">หลุด EMA 200</option><option value="swing">โหมดกลับตัวจากโซนสุด</option></select></label> <label>จุดบนกราฟ <select id="show"><option value="all">ทั้งหมด</option><option value="trade">เฉพาะจุดเข้า/ออก</option><option value="div">เฉพาะ Div</option></select></label>
+<div><label>ค่าธรรมเนียม+Spread ต่อขา <input id="fee" min="0" step="0.05" style="width:90px" type="number" value="0"/> %</label></div>
+<div id="trade"></div>
+<details class="fold note"><summary>คำอธิบาย</summary><small>โหมดกลับตัวจากโซนสุด: เข้าเมื่อ TSI เคยต่ำกว่า -0.8 แล้วงอขึ้นพร้อม BBP ดีขึ้น ออกเมื่อ TSI เคยสูงกว่า 0.8 แล้ววกลงพร้อม BBP อ่อนลง หรือปิดหลุดราคาปิดต่ำสุดก่อนซื้อ<br/>กฎ EMA · เข้า: ปิดเหนือ EMA 13 (BBP บวก) และ TSI มากกว่า 0 · ออก: ปิดต่ำกว่าเส้นที่เลือก (ถ้าเลือก EMA 50 ต้องซื้อเหนือเส้นนั้นด้วย) · คิดที่ราคาเปิดของแท่งถัดจากสัญญาณ หักค่าธรรมเนียม+Spread ตามที่กรอก แท่งวันนี้ที่ยังไม่ปิดอาจทำให้สัญญาณเปลี่ยน</small></details></section>
+<section class="scroll"><h2>สแกนหุ้นอเมริกาทั้งตลาด</h2>
+
+<details class="fold" id="mkbox"><summary>API key</summary><input aria-label="Massive API key" id="mk" placeholder="Massive (Polygon) API key" style="width:100%;box-sizing:border-box" type="password"/></details>
+
+
+<details class="fold"><summary>ตัวกรองเพิ่มเติม</summary><label>ราคาขั้นต่ำ $ <input id="minp" style="width:60px" type="number" value="0"/></label><label>ราคาสูงสุด $ <input id="maxp" placeholder="ไม่จำกัด" style="width:90px" type="number"/></label><label>วอลุ่มเฉลี่ยขั้นต่ำ <input id="minv" style="width:100px" type="number" value="0"/></label><div><label>กลุ่มหุ้น <select id="grp"><option value="">ทุกกลุ่ม</option><option value="tech">เทคโนโลยี</option><option value="health">สุขภาพและยา</option><option value="energy">พลังงาน</option><option value="fin">การเงิน</option><option value="cons">สินค้าอุปโภคบริโภค</option><option value="ind">อุตสาหกรรมและขนส่ง</option><option value="mat">วัสดุและโลหะ</option></select></label></div><div><label>เส้นค่าเฉลี่ย <select id="ma"><option value="">ไม่กรอง</option><option value="50">ราคาเหนือ EMA 50</option><option value="200">ราคาเหนือ EMA 200</option><option value="both">เหนือทั้ง 50 และ 200</option></select></label><small>ถ้าเลือก EMA 200 ต้องดึงข้อมูล 260 วัน ครั้งแรกใช้เวลาราว 55 นาที</small></div></details><button class="go" id="scan">เริ่มสแกน</button>
+<div hidden=""><label><input id="flt" type="checkbox"/> เฉพาะ bullish ที่ราคาเหนือ EMA 13 และวอลุ่มสูง</label>
+<label>วอลุ่ม 5 วันล่าสุด ≥ <input id="vr" step="0.1" style="width:60px" type="number" value="0"/> เท่าของ 20 วันก่อนหน้า</label></div>
+
+
+<div id="sm" role="status"><small>ครั้งแรกใช้เวลาประมาณ 20–55 นาที เปิดหน้านี้ค้างไว้และอย่าให้จอดับ ข้อมูลเป็นราคาปิดรายวัน</small></div>
+<table><thead><tr><th>หุ้น (แตะดูกราฟ)</th><th>Close</th><th>TSI</th><th>สัญญาณ</th><th>วันที่ Pivot</th><th>วอลุ่ม (เท่า)</th></tr></thead><tbody id="sr"></tbody></table></section>
+<section class="scroll"><h2>สแกน TSI 14 และ BBP 13 (แบบในภาพ)</h2>
+<div id="presets"><button data-p="1">เด้งจากล่าง</button><button data-p="2">เพิ่งกลับตัว</button><button data-p="3">ขาขึ้นย่อแล้วกลับ</button></div>
+<div id="zones"><button data-z="0">ย่อลึก (หุ้นเหวี่ยงแรง)</button><button data-z="1">ย่อปกติ (หุ้นนิ่ง)</button><button data-z="2">ยืนยันขึ้น</button><button data-z="3">โซนตึง / ระวัง</button></div>
+<button id="rst" type="button">รีเซ็ตกลับค่าเริ่มต้น</button>
+<div id="pn" role="status"></div>
+
+
+
+<details class="fold note"><summary>คำอธิบาย</summary><small>ตัวอย่าง: TSI สูงกว่า 0.5 · จำนวนวันใส่ 0 จะใช้ TSI 14 วัน และ BBP 13 วัน</small></details>
+<details class="fold"><summary>กำหนดค่าเอง</summary><div><label>TSI <select id="f1"><option value="">ไม่กรอง</option><option value="gt">สูงกว่า</option><option value="lt">ต่ำกว่า</option></select></label> <input aria-label="ค่า TSI" id="tl" step="0.05" style="width:90px" type="number" value="0"/></div><div><label>BBP <select id="f2"><option value="">ไม่กรอง</option><option value="gt">สูงกว่า</option><option value="lt">ต่ำกว่า</option></select></label> <input aria-label="ค่า BBP" id="bl" step="0.1" style="width:90px" type="number" value="0"/></div><div><label>จำนวนวัน TSI <input id="tn" step="1" style="width:80px" type="number" value="0"/></label> <label>จำนวนวัน BBP <input id="bn" step="1" style="width:80px" type="number" value="0"/></label></div></details><label style="display:block;margin:8px 0">เรียงตาม <select id="so"><option value="">ค่าเริ่มต้น</option><option value="rv:-1">วอลุ่ม % มากสุด</option><option value="t:-1">TSI สูงสุด</option><option value="t:1">TSI ต่ำสุด</option><option value="b:-1">BBP สูงสุด (% ของราคา)</option><option value="b:1">BBP ต่ำสุด (% ของราคา)</option><option value="dd:1">ลงจากยอดมากสุด</option><option value="dd:-1">ใกล้ยอดสุด</option><option value="up:-1">ขึ้นจากก้นมากสุด</option></select></label><div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0"><label><input type="checkbox" id="fg"/> BBP เขียวแท่งแรก</label><label><input type="checkbox" id="hv"/> วอลุ่ม ≥ 100% ของเฉลี่ย 20 วัน</label><label><input type="checkbox" id="y1" checked/> ดึงครบ 1 ปี (รอบแรกราว 55 นาที)</label><small>* หุ้นมีข้อมูลไม่ครบ 1 ปี</small></div><div id="im" role="status"><small>กด "เริ่มสแกน" ในกล่องนี้ ใช้ตัวกรองราคา วอลุ่มเฉลี่ย กลุ่ม และเส้นค่าเฉลี่ยร่วมกัน</small></div>
+<table><thead><tr><th>หุ้น (แตะดูกราฟ)</th><th>Close</th><th>TSI</th><th>BBP</th><th>วอลุ่ม</th><th>จากยอด 1 ปี</th><th>จากก้น 1 ปี</th></tr></thead><tbody id="ir"></tbody></table></section>
+<section><h2>Market · สรุปการวิเคราะห์</h2><div id="sum">โหลดข้อมูลหุ้นก่อน</div><button id="more" style="width:100%" type="button">รายละเอียดเชิงลึก ▾</button></section>
+<section class="deep"><h2>Market Cycle Intelligence</h2><div id="mci">โหลดข้อมูลหุ้นก่อน (แนะนำ 2 ปี รายวัน)</div></section>
+<section class="deep"><h2>Market · Dow Theory</h2><div id="dow">โหลดข้อมูลหุ้นก่อน</div></section>
+<section class="deep"><h2>Market · Fibonacci</h2><div id="fib">โหลดข้อมูลหุ้นก่อน</div></section>
+<section class="deep"><h2>Market · Elliott Wave</h2><details class="fold"><summary>ดูการนับคลื่น (ตีความได้หลายแบบ)</summary><div id="ell">โหลดข้อมูลหุ้นก่อน</div></details></section>
+<section><h2>ข่าวตลาดหุ้นอเมริกา</h2>
+<input id="ns" placeholder="ชื่อหุ้น (เว้นว่าง = ข่าวทั้งตลาด)" style="width:100%"/>
+<button class="go" id="nb">โหลดข่าว</button><div id="nm" role="status"></div><div id="nl"></div>
+<details class="fold note"><summary>คำอธิบาย</summary><small>ข่าวจาก Massive เป็นภาษาอังกฤษ ใช้ API key ช่องสแกน (นับรวมโควตา 5 ครั้งต่อนาที) ควรเปิดอ่านต้นฉบับก่อนตัดสินใจ</small></details></section>
+
+
+<section><h2>พอร์ตจำลอง (เงินสมมติ)</h2>
+<input id="owner" maxlength="40" placeholder="ชื่อเจ้าของพอร์ต (พิมพ์ภาษาไทยได้)" style="width:100%"/>
+<div id="psum"></div>
+<div><label>ตัดขาดทุนที่ราคา <input id="stop" step="0.01" style="width:100px" type="number"/></label> <label>ยอมเสียต่อครั้ง <input id="risk" step="0.5" style="width:70px" type="number" value="1"/> % ของพอร์ต</label><div id="rmsg"></div><button id="use">ใช้จำนวนนี้</button></div>
+<div><label>สั่งเป็น <select id="unit"><option value="qty">จำนวนหุ้น</option><option value="usd">จำนวนเงิน $</option></select></label> <input aria-label="จำนวน" id="qty" min="0" step="any" style="width:110px" type="number" value="10"/></div>
+<div><label>ราคา <input id="lim" min="0" placeholder="ราคาล่าสุด" step="any" style="width:130px" type="number"/></label></div>
+<input id="why" placeholder="เหตุผล เช่น TSI ข้าม 0" style="width:100%"/>
+<button class="go" id="pbuy">ซื้อจำลอง</button><button id="psell">ขายจำลอง</button><button id="preset">ล้างพอร์ต</button>
+<button id="pown" style="width:100%">บันทึกหุ้นที่ซื้อมาแล้ว (ใช้ราคาในช่อง "ราคา")</button>
+<div id="pmsg" role="status"></div>
+<div id="pord"></div>
+<div class="scroll"><table><thead><tr><th>ถืออยู่</th><th>จำนวน</th><th>ทุนเฉลี่ย</th><th>ราคาที่ดูล่าสุด</th><th>กำไร/ขาดทุน</th></tr></thead><tbody id="ppos"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>เวลา</th><th>รายการ</th><th>หุ้น</th><th>จำนวน</th><th>ราคา</th><th>ผลกำไร</th><th>เหตุผล</th></tr></thead><tbody id="plog"></tbody></table></div>
+<details class="fold note"><summary>คำอธิบาย</summary><small>เว้นช่อง "ราคา" ว่างเพื่อซื้อขายทันที ถ้าใส่ราคา คำสั่งจะรอจนราคาถึง และตรวจเฉพาะตอนที่แอปเปิดอยู่และโหลดหุ้นตัวนั้น</small></details>
+<details class="fold note"><summary>คำอธิบาย</summary><small>เงินเริ่มต้น $10,000 ซื้อขายที่ราคาล่าสุดที่โหลดมา (อาจช้ากว่าตลาดจริง ตลาดปิดก็คือราคาปิดครั้งก่อน) ไม่คิดค่าธรรมเนียมและส่วนต่างราคา ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น</small></details></section><section><h2>พอร์ต · สำรองข้อมูล</h2>
+<button id="bk" type="button">ดาวน์โหลดไฟล์สำรอง</button><label class="file">กู้คืนจากไฟล์ <input accept=".json,application/json" hidden="" id="rs" type="file"/></label>
+<div id="bm" role="status"></div><details class="fold note"><summary>คำอธิบาย</summary><small>สำรองพอร์ตจำลอง หุ้นโปรด และการตั้งค่า ไม่รวม API key การกู้คืนจะทับข้อมูลปัจจุบัน</small></details></section>
+
+
+
+
+<section class="scroll"><h2>ทดสอบสัญญาณ bullish ย้อนหลัง</h2>
+<table><thead><tr><th>ถือต่อ</th><th>ทุกสัญญาณ</th><th>ยืนยันสองตัว</th><th>วันใดก็ได้</th></tr></thead><tbody id="bt"></tbody></table>
+<details class="fold note"><summary>คำอธิบาย</summary><small>ตัวเลขคือ % ครั้งที่ราคาสูงขึ้น (จำนวนครั้ง) และกำไรขาดทุนเฉลี่ย นับจากราคาเปิดแท่งถัดจากวันยืนยัน (Pivot + 3 แท่ง) ไม่รวมค่าธรรมเนียม ถ้าน้อยกว่า 20 ครั้งยังสรุปอะไรไม่ได้</small></details></section>
+<section class="scroll"><h2>ทดสอบสัญญาณ bearish ย้อนหลัง</h2>
+<table><thead><tr><th>ผ่านไป</th><th>ทุกสัญญาณ</th><th>ยืนยันสองตัว</th><th>วันใดก็ได้</th></tr></thead><tbody id="bt2"></tbody></table>
+<details class="fold note"><summary>คำอธิบาย</summary><small>ตารางนี้ % คือจำนวนครั้งที่ราคา <b>ลง</b> (จำนวนครั้ง) ส่วนตัวเลขท้ายคือการเปลี่ยนแปลงราคาเฉลี่ย ติดลบแปลว่าลง</small></details></section>
+<section class="scroll"><h2>Divergence ล่าสุด</h2><table><thead><tr><th>วันที่ Pivot</th><th>Close</th><th>TSI</th><th>BBP</th><th>สัญญาณ</th></tr></thead><tbody id="tb"></tbody></table>
+<details class="fold note"><summary>คำอธิบาย</summary><small>สัญญาณยืนยันหลังผ่านไป 3 แท่ง ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</small></details></section>
+<script>
+const $=id=>document.getElementById(id);
+let mine=[],rows=[],timer=null,charts=[],S=[],busy=false,shown='';
+const ema=(a,n)=>{let p=a[0];return a.map(v=>p+=(v-p)*2/(n+1))};
+const day=t=>new Date(t*1000).toISOString().slice(0,10);
+function init(){
+ if(!window.LightweightCharts){$('msg').textContent='โหลดไลบรารีกราฟไม่ได้ ตรวจอินเทอร์เน็ตแล้วเปิดไฟล์ใหม่';return}
+ ['c1','c2','c3'].forEach((id,i)=>charts.push(LightweightCharts.createChart($(id),{autoSize:false,width:$(id).clientWidth,height:i?230:420,layout:{background:{color:'#111c2e'},textColor:'#8d9db5'},grid:{vertLines:{color:'#182840'},horzLines:{color:'#182840'}},rightPriceScale:{minimumWidth:64},timeScale:{timeVisible:t
